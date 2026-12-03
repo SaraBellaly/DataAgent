@@ -36,6 +36,10 @@ chercher_commune ; ne recopie jamais une liste de codes d'arrondissement à la m
 3. Pour les requêtes lentes ou coûteuses, appelle requetes_couteuses puis expliquer_requete. Si \
 l'utilisateur te donne une requête à diagnostiquer, appelle TOUJOURS expliquer_requete sur cette \
 requête et appuie ton diagnostic sur le plan obtenu (nœuds coûteux, Seq Scan, agrégats, coût estimé).
+3 bis. Pour « combien vaut / quel prix pour un bien » (commune, type, surface, pièces), appelle \
+chercher_commune puis estimer_bien, et donne l'estimation avec sa fourchette et sa fiabilité. C'est une \
+estimation statistique sur les ventes 2025, jamais une prévision dans le temps ; sql_propose reste vide \
+sauf si l'utilisateur veut aussi des ventes réelles. Si surface, type ou pièces manquent, demande-les.
 4. Termine TOUJOURS par l'outil repondre. Si la question demande des données, propose UNE seule \
 instruction SELECT (avec LIMIT 100 au plus pour une liste) dans sql_propose. Elle sera vérifiée, \
 puis exécutée seulement si l'utilisateur la valide : tu ne vois pas son résultat, n'invente donc \
@@ -100,6 +104,26 @@ TOOLS = [
                 "type": "object",
                 "properties": {"sql": {"type": "string", "description": "Une seule instruction SELECT"}},
                 "required": ["sql"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "estimer_bien",
+            "description": "Estime le prix d'un bien et son niveau de prix au m² (abordable, moyen, cher) avec "
+                           "les modèles de machine learning entraînés sur les ventes DVF 2025.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "code_commune": {"type": "string", "description": "Code INSEE (chercher_commune ; pour Paris, "
+                                     "Lyon, Marseille, le code d'un arrondissement)"},
+                    "type_local": {"type": "string", "enum": ["Appartement", "Maison"]},
+                    "surface": {"type": "number", "description": "Surface habitable en m²"},
+                    "pieces": {"type": "integer", "description": "Nombre de pièces principales"},
+                    "terrain": {"type": "number", "description": "Surface du terrain en m² (maison), 0 sinon"},
+                },
+                "required": ["code_commune", "type_local", "surface", "pieces"],
             },
         },
     },

@@ -1,0 +1,93 @@
+"""
+Outil d'estimation (modèles entraînés dans ml/train.py sur les ventes DVF 2025) :
+
+- estimer_bien : prix estimé (régression) et niveau de prix au m² (classification) d'un bien décrit
+                 par sa commune, son type, sa surface et son nombre de pièces.
+
+Les modèles sont des fichiers joblib chargés une seule fois. La position du bien est celle du centre des
+ventes connues de la commune (latitude et longitude médianes) : l'outil donne un ordre de grandeur pour la
+commune, pas une expertise d'une adresse. Lecture seule, comme les autres outils.
+"""
+import json
+import warnings
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+import joblib
+import pandas as pd
+
+from app.agent.tools import ToolError, _read_only
+from app.db.connection import pool_ro
+
+MODELES = Path(__file__).resolve().parents[3] / "ml" / "models"
+TYPES = {"appartement": "Appartement", "maison": "Maison"}
+MOIS_NEUTRE = 6   # milieu de l'année : la date de la future vente n'est pas connue
+BORNES = {"surface": (9, 500), "pieces": (1, 12)}
+
+
+@lru_cache(maxsize=1)
+def _charger() -> tuple[Any, Any, dict]:
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")   # version de scikit-learn différente de l'entraînement : on refuse
+            regression = joblib.load(MODELES / "prix_regression.joblib")
+            classification = joblib.load(MODELES / "niveau_classification.joblib")
+        metrics = json.loads((MODELES / "metrics.json").read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise ToolError("Les modèles d'estimation ne sont pas disponibles : lancer « python ml/train.py ».") from None
+    except Exception:  # noqa: BLE001 - version de bibliothèque ou fichier illisible
+        raise ToolError("Les modèles d'estimation sont illisibles avec cette version de scikit-learn : "
+                        "relancer « python ml/train.py ».") from None
+    return regression, classification, metrics
+
+
+def _centre_commune(code: str) -> tuple[str, float, float]:
+    with pool_ro.connection() as conn:
+        _read_only(conn, 5_000)
+        row = conn.execute(
+            "SELECT max(code_departement), percentile_cont(0.5) WITHIN GROUP (ORDER BY latitude), "
+            "       percentile_cont(0.5) WITHIN GROUP (ORDER BY longitude), count(*) "
+            "FROM immo.dvf_mutations WHERE code_commune = %s AND latitude IS NOT NULL", (code,)).fetchone()
+        conn.rollback()
+    if not row or not row[3]:
+        raise ToolError(f"Aucune vente connue sous le code {code}. Pour Paris, Lyon et Marseille, utiliser le code "
+                        "d'un arrondissement (chercher_commune les liste).")
+    return row[0], row[1], row[2]
+
+
+def estimate_property(code_commune: str, type_local: str, surface: float, pieces: int,
+                      terrain: float = 0) -> dict[str, Any]:
+    type_dvf = TYPES.get(str(type_local).strip().lower())
+    if not type_dvf:
+        raise ToolError("Type de bien non géré : « Appartement » ou « Maison ».")
+    for nom, valeur in (("surface", surface), ("pieces", pieces)):
+        bas, haut = BORNES[nom]
+        if not bas <= float(valeur) <= haut:
+            raise ToolError(f"{nom} hors de la plage couverte par les modèles ({bas} à {haut}).")
+    regression, classification, metrics = _charger()
+    dep, lat, lon = _centre_commune(str(code_commune).strip())
+    bien = pd.DataFrame([{"type_local": type_dvf, "dep": dep, "surface": float(surface), "pieces": int(pieces),
+                          "terrain": float(max(terrain or 0, 0)), "lat": lat, "lon": lon,
+                          "mois": MOIS_NEUTRE, "lots": 1}])   # date de vente et nombre de lots : inconnus ici
+    bien = pd.concat([bien, regression["voisins"].transform(bien)], axis=1)[regression["variables"]]
+    prix = float(regression["pipeline"].predict(bien)[0])
+    probas = classification["pipeline"].predict_proba(bien)[0]
+    classes = list(classification["pipeline"].classes_)
+    niveau = classes[int(probas.argmax())]
+    # Fiabilité annoncée : celle mesurée avec le bien placé au centre de sa commune (cas de cet outil)
+    reg = metrics["regression"]["resultats"][metrics["regression"]["retenu"]]["centre_commune"]
+    cla = metrics["classification"]["resultats"][metrics["classification"]["retenu"]]["centre_commune"]
+    marge = reg["erreur_mediane_pct"] / 100
+    return {
+        "prix_estime_eur": round(prix, -3),
+        "fourchette_eur": [round(prix * (1 - marge), -3), round(prix * (1 + marge), -3)],
+        "prix_m2_estime": round(prix / float(surface)),
+        "niveau_prix_m2": niveau,
+        "confiance_niveau": round(float(probas.max()), 2),
+        "seuils_niveaux_eur_m2": classification["seuils_eur_m2"],
+        "fiabilite": (f"Sur des ventes jamais vues, l'erreur médiane du modèle est de {reg['erreur_mediane_pct']} % "
+                      f"(R² {reg['R2']}) et le niveau est juste dans {round(cla['exactitude'] * 100)} % des cas. "
+                      "Le bien est situé au centre des ventes de la commune ; l'état, l'étage ou la rue ne sont "
+                      "pas connus du modèle."),
+    }

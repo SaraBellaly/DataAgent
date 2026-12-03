@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 
 from app import repositories as repo
-from app.agent import tools
+from app.agent import estimation, tools
 from app.agent.llm import ChatClient
 from app.agent.prompts import SYSTEM_PROMPT, TOOLS
 from app.agent.sql_guard import SqlRejected
@@ -82,6 +82,9 @@ _TOOL_HANDLERS: dict[str, Callable[[dict[str, Any]], str]] = {
     "requetes_couteuses": lambda args: _as_json(
         tools.costly_queries(int(args.get("limite") or 10), str(args.get("tri") or "total"))),
     "expliquer_requete": lambda args: tools.explain_select(str(args.get("sql", ""))),
+    "estimer_bien": lambda args: _as_json(estimation.estimate_property(
+        str(args.get("code_commune", "")), str(args.get("type_local", "")), float(args.get("surface") or 0),
+        int(args.get("pieces") or 0), float(args.get("terrain") or 0))),
 }
 
 

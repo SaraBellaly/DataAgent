@@ -19,6 +19,11 @@ argon2-cffi==25.1.0
 openai==3.56.0
 sqlglot==30.33.0
 
+# Modèles de machine learning (ml/train.py) : version figée, un modèle joblib dépend de la version qui l'a écrit
+scikit-learn==1.5.2
+pandas==3.1.1
+joblib==1.6.0
+
 # Tests
 pytest==9.2.0
 httpx==0.28.1

@@ -23,6 +23,7 @@ COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY backend/app ./app
+COPY ml/models ./ml/models
 COPY --from=frontend /frontend/dist ./frontend_dist
 
 RUN useradd -m -u 1000 appuser && chown -R appuser:appuser /app
