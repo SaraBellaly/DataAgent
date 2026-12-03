@@ -1,0 +1,18 @@
+# MLflow Projects : point d'entrée et environnement déclarés, pour rejouer l'entraînement avec « mlflow run ».
+#   mlflow run . -e train --env-manager local      (dans ml/.venv, données préparées par dvc pull ou prepare)
+#   mlflow run . -e cycle --env-manager local      (train puis promote puis predict)
+name: dataagent-estimation
+
+python_env: python_env.yaml
+
+entry_points:
+  prepare:
+    command: "python ml/prepare.py"
+  train:
+    command: "python ml/train.py"
+  promote:
+    command: "python ml/promote.py"
+  predict:
+    command: "python ml/predict.py"
+  cycle:
+    command: "python ml/train.py && python ml/promote.py && python ml/predict.py"

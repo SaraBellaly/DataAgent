@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-03T21:28:53",
+  "run_id": "fdc68031abd34a51a7102a79598ae8ef",
+  "promu": true,
+  "raisons_du_refus": [],
+  "candidat": {
+    "reg_MAE_eur": 49784,
+    "reg_R2": 0.75,
+    "reg_erreur_mediane_pct": 17.1,
+    "reg_commune_R2": 0.713,
+    "reg_commune_erreur_mediane_pct": 18.6,
+    "cla_exactitude": 0.733,
+    "cla_f1_macro": 0.733,
+    "cla_commune_exactitude": 0.714,
+    "cla_commune_f1_macro": 0.714
+  },
+  "champion_precedent": null,
+  "seuils": {
+    "regression_r2_min": 0.7,
+    "regression_erreur_mediane_pct_max": 20.0,
+    "classification_f1_macro_min": 0.7,
+    "tolerance": 0.005
+  },
+  "versions": {
+    "dataagent-prix": "1",
+    "dataagent-niveau": "1"
+  }
+}

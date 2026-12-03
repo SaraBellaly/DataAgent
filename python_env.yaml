@@ -1,0 +1,6 @@
+# Environnement de MLproject (mlflow run . sans --env-manager local)
+python: "3.11"
+build_dependencies:
+  - pip
+dependencies:
+  - -r ml/requirements.txt

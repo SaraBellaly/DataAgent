@@ -2,14 +2,8 @@
 
 Mêmes règles de base que la vue v_prix_m2_commune : nature « Vente », un seul local, surface > 0.
 Les valeurs aberrantes sont écartées pour que l'erreur ne soit pas dominée par des saisies fausses."""
-import sys
-from pathlib import Path
-
 import pandas as pd
 import psycopg
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
-from app.core.config import settings
 
 SQL = """
 WITH m AS (
@@ -36,18 +30,23 @@ WHERE nb_locaux = 1 AND type_local IS NOT NULL
   AND valeur > 0 AND surface > 0 AND pieces > 0 AND lat IS NOT NULL AND lon IS NOT NULL
 """
 
-# Bornes de nettoyage (mêmes ordres de grandeur que les règles de la vue matérialisée)
-PRIX_M2_MIN, PRIX_M2_MAX = 500, 30_000
-SURFACE_MIN, SURFACE_MAX = 9, 500
-PIECES_MAX = 12
+COLONNES = ["type_local", "valeur", "surface", "pieces", "terrain", "dep", "commune", "lat", "lon", "mois", "lots"]
 
 
-def charger() -> pd.DataFrame:
+def lire_base() -> pd.DataFrame:
+    """Lecture brute des ventes dans PostgreSQL (rôle lecture seule)."""
+    from app.core.config import settings  # import tardif : le nettoyage ci-dessous n'a pas besoin de la base
+
     with psycopg.connect(settings.conninfo_ro) as conn:
         cur = conn.execute(SQL)
-        df = pd.DataFrame(cur.fetchall(), columns=[d.name for d in cur.description])
-    df = df.astype({"valeur": float, "surface": float, "pieces": int, "terrain": float})
+        return pd.DataFrame(cur.fetchall(), columns=[d.name for d in cur.description])
+
+
+def nettoyer(df: pd.DataFrame, bornes: dict) -> pd.DataFrame:
+    """Types, prix au m² et retrait des valeurs aberrantes (bornes de params.yaml, section prepare)."""
+    df = df.astype({"valeur": float, "surface": float, "pieces": int, "terrain": float, "lat": float, "lon": float})
     df["prix_m2"] = df["valeur"] / df["surface"]
-    ok = (df["prix_m2"].between(PRIX_M2_MIN, PRIX_M2_MAX) & df["surface"].between(SURFACE_MIN, SURFACE_MAX)
-          & (df["pieces"] <= PIECES_MAX))
+    ok = (df["prix_m2"].between(bornes["prix_m2_min"], bornes["prix_m2_max"])
+          & df["surface"].between(bornes["surface_min"], bornes["surface_max"])
+          & (df["pieces"] <= bornes["pieces_max"]))
     return df[ok].reset_index(drop=True)

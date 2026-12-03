@@ -1,0 +1,19 @@
+# Environnement du cycle ML (prepare, train, promote, predict) : ml/.venv, séparé de l'application
+# scikit-learn est figé à la même version que backend/requirements.txt : un modèle joblib dépend de la
+# version qui l'a écrit (l'outil estimer_bien refuse un modèle écrit avec une autre version).
+scikit-learn==1.5.2
+numpy==2.4.6
+pandas==3.1.1
+pyarrow==26.0.1
+joblib==1.6.0
+psycopg[binary]==3.3.9
+pydantic==2.12.5
+pydantic-settings==2.14.2
+PyYAML==6.0.4
+
+# Suivi des essais, registre de modèles (alias champion), versionnement des données et du pipeline
+mlflow==3.18.0
+dvc==3.67.1
+
+# Tests
+pytest==9.2.0

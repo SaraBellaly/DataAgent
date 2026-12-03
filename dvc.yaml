@@ -1,0 +1,72 @@
+# Pipeline ML reproductible : prepare -> train -> promote -> predict.
+# dvc repro ne relance que les étapes dont une dépendance (code, donnée, paramètre de params.yaml) a changé.
+# Les commandes s'exécutent depuis la racine, avec l'environnement ml/.venv activé (cf. ml/README.md).
+stages:
+  prepare:
+    # Ventes extraites de PostgreSQL (base chargée depuis data/raw par scripts/load.ps1), nettoyées et figées
+    cmd: python ml/prepare.py
+    deps:
+      - ml/prepare.py
+      - ml/data.py
+      - ml/config.py
+      - data/raw/dvf_2025.csv
+    params:
+      - prepare
+    outs:
+      - data/ml/ventes.parquet
+
+  train:
+    # Deux modèles candidats, un run MLflow par exécution
+    cmd: python ml/train.py
+    deps:
+      - ml/train.py
+      - ml/modele_mlflow.py
+      - ml/config.py
+      - backend/app/agent/voisins.py
+      - data/ml/ventes.parquet
+    params:
+      - graine
+      - train
+      - mlflow
+    outs:
+      - ml/models/candidat
+
+  promote:
+    # Seuils + comparaison avec le champion ; si promu : alias champion au registre et export pour l'agent
+    cmd: python ml/promote.py
+    deps:
+      - ml/promote.py
+      - ml/models/candidat
+    params:
+      - promote
+      - mlflow
+    outs:
+      # Fichiers servis à l'agent : versionnés dans Git (l'application doit tourner après un simple clone)
+      - ml/models/prix_regression.joblib:
+          cache: false
+          persist: true
+      - ml/models/niveau_classification.joblib:
+          cache: false
+          persist: true
+      - ml/models/champion.json:
+          cache: false
+          persist: true
+    metrics:
+      - ml/models/metrics.json:
+          cache: false
+          persist: true
+      - ml/rapports/promotion.json:
+          cache: false
+
+  predict:
+    # Chargement du champion par son alias (models:/dataagent-prix@champion) et estimation de biens d'exemple
+    cmd: python ml/predict.py
+    deps:
+      - ml/predict.py
+      - ml/modele_mlflow.py
+      - ml/models/champion.json
+    params:
+      - mlflow
+    outs:
+      - ml/rapports/prediction_exemple.json:
+          cache: false

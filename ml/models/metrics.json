@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-21",
+  "date": "2026-12-03",
   "graine": 42,
   "sklearn": "1.5.2",
   "donnees": {
@@ -37,6 +37,7 @@
           "min_samples_leaf": 80,
           "l2_regularization": 3.0
         },
+        "variante_prix_m2": true,
         "centre_commune": {
           "MAE_eur": 53669,
           "RMSE_eur": 101451,

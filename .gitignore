@@ -4,6 +4,9 @@
 # Données brutes (volumineuses, non versionnées)
 data/raw/*
 !data/raw/.gitkeep
+# … sauf les petits fichiers de suivi DVC (la donnée elle-même est dans le cache et le stockage DVC)
+!data/raw/*.dvc
+!data/raw/.gitignore
 
 # Fichiers de données et archives, où qu'ils soient
 *.csv

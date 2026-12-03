@@ -1,0 +1,7 @@
+[core]
+    autostage = true
+    remote = stockage
+[cache]
+    type = "reflink,hardlink,copy"
+['remote "stockage"']
+    url = ../../dvc-stockage-dataagent

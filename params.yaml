@@ -1,0 +1,37 @@
+# Paramètres du cycle ML (lus par ml/*.py, suivis par DVC : dvc repro ne relance que les étapes touchées).
+# Pour un essai : dvc exp run -S train.voisins_k_large=100   puis   dvc exp show
+
+graine: 42
+
+prepare:
+  # Nettoyage des ventes (mêmes ordres de grandeur que la vue matérialisée)
+  prix_m2_min: 500
+  prix_m2_max: 30000
+  surface_min: 9
+  surface_max: 500
+  pieces_max: 12
+
+train:
+  test_size: 0.2          # ventes jamais vues, pour la mesure finale
+  validation_size: 0.15   # prélevée dans l'entraînement, pour choisir les réglages
+  max_iter: 800
+  # Réglages de HistGradientBoosting essayés sur la validation
+  grille:
+    - {learning_rate: 0.05, max_leaf_nodes: 31, min_samples_leaf: 20, l2_regularization: 0.0}
+    - {learning_rate: 0.05, max_leaf_nodes: 63, min_samples_leaf: 40, l2_regularization: 0.0}
+    - {learning_rate: 0.05, max_leaf_nodes: 127, min_samples_leaf: 50, l2_regularization: 1.0}
+    - {learning_rate: 0.03, max_leaf_nodes: 255, min_samples_leaf: 80, l2_regularization: 3.0}
+
+promote:
+  # Un candidat devient champion s'il franchit ces seuils (mesurés sur le test, bien au centre de sa commune,
+  # comme dans l'agent) ET s'il n'est pas moins bon que le champion en place.
+  regression_r2_min: 0.70
+  regression_erreur_mediane_pct_max: 20.0
+  classification_f1_macro_min: 0.70
+  tolerance: 0.005        # écart toléré avec le champion (bruit d'un réentraînement)
+
+mlflow:
+  experience: dataagent-estimation
+  modele_regression: dataagent-prix
+  modele_classification: dataagent-niveau
+  alias: champion

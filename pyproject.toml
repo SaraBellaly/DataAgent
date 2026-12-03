@@ -25,6 +25,11 @@ max-line-length = 140   # le formateur vise 120 ; tolérance pour les messages e
 
 [tool.ruff.lint.isort]
 known-first-party = ["app"]
+# ml/config.py ajoute backend/ au chemin d'import : il doit précéder « from app… » dans les scripts de ml/
+section-order = ["future", "standard-library", "chemins", "third-party", "first-party", "local-folder"]
+
+[tool.ruff.lint.isort.sections]
+chemins = ["config"]
 
 [tool.mypy]
 python_version = "3.11"

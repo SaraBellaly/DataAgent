@@ -1,0 +1,62 @@
+[
+  {
+    "bien": "T3 65 m² Bordeaux",
+    "type_local": "Appartement",
+    "dep": "33",
+    "surface": 65.0,
+    "pieces": 3,
+    "terrain": 0.0,
+    "lat": 44.8378,
+    "lon": -0.5792,
+    "mois": 6,
+    "lots": 1,
+    "prix_estime_eur": 314000.0,
+    "prix_m2_estime": 4831.0,
+    "niveau_prix_m2": "cher"
+  },
+  {
+    "bien": "T2 45 m² Lyon 3e",
+    "type_local": "Appartement",
+    "dep": "69",
+    "surface": 45.0,
+    "pieces": 2,
+    "terrain": 0.0,
+    "lat": 45.7597,
+    "lon": 4.8507,
+    "mois": 6,
+    "lots": 1,
+    "prix_estime_eur": 199000.0,
+    "prix_m2_estime": 4422.0,
+    "niveau_prix_m2": "cher"
+  },
+  {
+    "bien": "T4 80 m² Saint-Étienne",
+    "type_local": "Appartement",
+    "dep": "42",
+    "surface": 80.0,
+    "pieces": 4,
+    "terrain": 0.0,
+    "lat": 45.4397,
+    "lon": 4.3872,
+    "mois": 6,
+    "lots": 1,
+    "prix_estime_eur": 99000.0,
+    "prix_m2_estime": 1238.0,
+    "niveau_prix_m2": "abordable"
+  },
+  {
+    "bien": "Maison 110 m² Colomiers",
+    "type_local": "Maison",
+    "dep": "31",
+    "surface": 110.0,
+    "pieces": 5,
+    "terrain": 400.0,
+    "lat": 43.6116,
+    "lon": 1.3355,
+    "mois": 6,
+    "lots": 0,
+    "prix_estime_eur": 290000.0,
+    "prix_m2_estime": 2636.0,
+    "niveau_prix_m2": "moyen"
+  }
+]

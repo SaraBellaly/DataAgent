@@ -1,6 +1,6 @@
 # Intégration continue : chaque push et chaque pull request rejouent les contrôles sur une machine vierge.
 # Une CI verte atteste des contrôles (style, types, tests, construction) ; la qualité du modèle est
-# vérifiée à part, par les seuils de métriques (test_metriques_du_modele_au_dessus_des_seuils).
+# vérifiée à part : seuils de métriques (test_metriques_du_modele_au_dessus_des_seuils) et règles de promotion (job « ml »).
 name: CI
 
 on:
@@ -51,6 +51,23 @@ jobs:
         with:
           name: couverture
           path: backend/coverage.xml
+
+  ml:
+    name: ML (seuils des métriques, MLflow, promotion)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: ml/requirements.txt
+      - run: pip install -r ml/requirements.txt
+      - name: Tests du cycle ML (données synthétiques, registre MLflow temporaire)
+        working-directory: ml
+        run: pytest
+      - name: Pipeline DVC valide (dvc.yaml lisible, graphe des étapes sans cycle)
+        run: dvc dag
 
   frontend:
     name: Interface (lint, build)

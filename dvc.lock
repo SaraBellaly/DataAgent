@@ -1,0 +1,164 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python ml/prepare.py
+    deps:
+    - path: data/raw/dvf_2025.csv
+      hash: md5
+      md5: d88deb3ef27a747964465a6bafac3b80
+      size: 731194611
+    - path: ml/config.py
+      hash: md5
+      md5: 9a595fbb7946feffa092f008e304e4fb
+      size: 2389
+    - path: ml/data.py
+      hash: md5
+      md5: 4931734f844d7a004322dc4226020561
+      size: 2592
+    - path: ml/prepare.py
+      hash: md5
+      md5: edde19e6b4444fa0ed58cde686ba4f12
+      size: 807
+    params:
+      params.yaml:
+        prepare:
+          prix_m2_min: 500
+          prix_m2_max: 30000
+          surface_min: 9
+          surface_max: 500
+          pieces_max: 12
+    outs:
+    - path: data/ml/ventes.parquet
+      hash: md5
+      md5: fbce97a7a574e4e730751eb6b321b260
+      size: 9428031
+  train:
+    cmd: python ml/train.py
+    deps:
+    - path: backend/app/agent/voisins.py
+      hash: md5
+      md5: a0cf4913659971f26254719c33bcde6a
+      size: 3731
+    - path: data/ml/ventes.parquet
+      hash: md5
+      md5: fbce97a7a574e4e730751eb6b321b260
+      size: 9428031
+    - path: ml/config.py
+      hash: md5
+      md5: 9a595fbb7946feffa092f008e304e4fb
+      size: 2389
+    - path: ml/modele_mlflow.py
+      hash: md5
+      md5: 47457badec2fd372105069b266590292
+      size: 1930
+    - path: ml/train.py
+      hash: md5
+      md5: 374f7362dbb8d16d5bb495b5af603dd9
+      size: 15666
+    params:
+      params.yaml:
+        graine: 42
+        mlflow:
+          experience: dataagent-estimation
+          modele_regression: dataagent-prix
+          modele_classification: dataagent-niveau
+          alias: champion
+        train:
+          test_size: 0.2
+          validation_size: 0.15
+          max_iter: 800
+          grille:
+          - learning_rate: 0.05
+            max_leaf_nodes: 31
+            min_samples_leaf: 20
+            l2_regularization: 0.0
+          - learning_rate: 0.05
+            max_leaf_nodes: 63
+            min_samples_leaf: 40
+            l2_regularization: 0.0
+          - learning_rate: 0.05
+            max_leaf_nodes: 127
+            min_samples_leaf: 50
+            l2_regularization: 1.0
+          - learning_rate: 0.03
+            max_leaf_nodes: 255
+            min_samples_leaf: 80
+            l2_regularization: 3.0
+    outs:
+    - path: ml/models/candidat
+      hash: md5
+      md5: c36432b5809fd5f4433526707572c294.dir
+      size: 35400618
+      nfiles: 4
+  promote:
+    cmd: python ml/promote.py
+    deps:
+    - path: ml/models/candidat
+      hash: md5
+      md5: c36432b5809fd5f4433526707572c294.dir
+      size: 35400618
+      nfiles: 4
+    - path: ml/promote.py
+      hash: md5
+      md5: eb65c19dd4594eb7c73856a8e748a2e2
+      size: 5430
+    params:
+      params.yaml:
+        mlflow:
+          experience: dataagent-estimation
+          modele_regression: dataagent-prix
+          modele_classification: dataagent-niveau
+          alias: champion
+        promote:
+          regression_r2_min: 0.7
+          regression_erreur_mediane_pct_max: 20.0
+          classification_f1_macro_min: 0.7
+          tolerance: 0.005
+    outs:
+    - path: ml/models/champion.json
+      hash: md5
+      md5: 2ecb1b6e945e08b1e846a5144b6dab2f
+      size: 509
+    - path: ml/models/metrics.json
+      hash: md5
+      md5: 927efaa1fce852d17244f6682fbcbf5d
+      size: 3338
+    - path: ml/models/niveau_classification.joblib
+      hash: md5
+      md5: d7ce3a720117fd6b0902dcc5c0d5ac3a
+      size: 17671012
+    - path: ml/models/prix_regression.joblib
+      hash: md5
+      md5: daa2b440839e81d4728d1db631580cfc
+      size: 17726078
+    - path: ml/rapports/promotion.json
+      hash: md5
+      md5: 56f6c9c6600e555650298d17dd4da764
+      size: 721
+  predict:
+    cmd: python ml/predict.py
+    deps:
+    - path: ml/modele_mlflow.py
+      hash: md5
+      md5: 47457badec2fd372105069b266590292
+      size: 1930
+    - path: ml/models/champion.json
+      hash: md5
+      md5: 2ecb1b6e945e08b1e846a5144b6dab2f
+      size: 509
+    - path: ml/predict.py
+      hash: md5
+      md5: 50acf8c879d3e514640f704c93e3f468
+      size: 3066
+    params:
+      params.yaml:
+        mlflow:
+          experience: dataagent-estimation
+          modele_regression: dataagent-prix
+          modele_classification: dataagent-niveau
+          alias: champion
+    outs:
+    - path: ml/rapports/prediction_exemple.json
+      hash: md5
+      md5: 3ca9431dee869f12f4590ed12638de18
+      size: 1326

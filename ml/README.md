@@ -52,12 +52,76 @@ le bon niveau ou dans un niveau adjacent, et seulement 1 112 biens sur 61 961 (1
   reste d'environ 17 à 19 %.
 - Dans l'agent, le bien est placé au centre des ventes de sa commune (latitude et longitude médianes).
 - Le découpage train/test est fait avant le calcul des seuils des niveaux (pas de fuite de données).
+- Le registre MLflow (`mlflow.db`, `mlartifacts/`) est local à chaque poste : il n'est pas versionné. Le
+  champion servi, lui, est dans Git (`ml/models/`) avec `champion.json` qui renvoie au run d'origine.
 - Un fichier joblib dépend de la version de scikit-learn qui l'a écrit : `scikit-learn==1.5.2` est figé,
   et l'outil refuse de charger un modèle écrit avec une autre version.
 
+## Cycle MLOps : Git, DVC, MLflow
+
+Un cycle reproductible et traçable, du premier essai au modèle servi :
+**Git** versionne le code et la configuration, **DVC** les données et le pipeline, **MLflow** les essais et
+le registre des modèles.
+
+```
+data/raw/dvf_2025.csv ──(scripts/load.ps1)──> PostgreSQL
+        │ suivi DVC (.dvc)
+        ▼
+ prepare ──> data/ml/ventes.parquet         (DVC : cache + stockage distant)
+        ▼
+ train   ──> ml/models/candidat/            (DVC) + run MLflow : paramètres, métriques, modèles
+        ▼
+ promote ──> seuils + comparaison au champion ──> registre MLflow, alias « champion »
+        │                                     └─> ml/models/*.joblib (Git) lus par l'agent
+        ▼
+ predict ──> models:/dataagent-prix@champion  ──> ml/rapports/prediction_exemple.json
+```
+
+| Fichier | Rôle |
+|---|---|
+| `params.yaml` | tous les paramètres : graine, nettoyage, grille de réglages, seuils de promotion, noms MLflow |
+| `dvc.yaml` / `dvc.lock` | étapes, dépendances et sorties ; `dvc.lock` fige l'état exact (empreintes) |
+| `data/raw/*.dvc` | petits fichiers de suivi des données brutes (la donnée est dans le cache DVC) |
+| `MLproject`, `python_env.yaml` | point d'entrée MLflow Projects (`mlflow run`) |
+| `ml/models/champion.json` | run et versions du registre actuellement en service |
+| `ml/rapports/promotion.json` | dernière décision de promotion et ses raisons |
+
+**Règles de promotion** (`params.yaml`, section `promote`) : R² ≥ 0,70, erreur médiane ≤ 20 % et F1 macro
+≥ 0,70, mesurés avec le bien au centre de sa commune (cas réel de l'agent), et pas moins bon que le champion
+en place (tolérance 0,005). Sinon le champion reste en service et la raison est écrite dans
+`ml/rapports/promotion.json`.
+
+**Choix : l'agent lit les fichiers exportés, pas le registre.** L'image Docker de l'application n'embarque
+pas MLflow (plusieurs centaines de Mo) et démarre sans serveur de suivi : `promote` copie les fichiers du
+champion dans `ml/models/`. Le chargement par alias (`models:/…@champion`) est fait par `ml/predict.py`.
+Alternative écartée : charger `models:/dataagent-prix@champion` dans l'API, qui imposerait un serveur MLflow
+joignable depuis le conteneur.
+
 ## Utilisation
 ```powershell
-backend\.venv\Scripts\python ml\train.py        # base démarrée ; réécrit ml/models/
-backend\.venv\Scripts\python -m pytest backend\tests\test_estimation.py
+# Environnement du cycle ML (séparé de l'application)
+python -m venv ml\.venv ; ml\.venv\Scripts\Activate.ps1
+pip install -r mlequirements.txt
+
+# Données : récupérer les données brutes depuis le stockage DVC (ou les télécharger, cf. INSTALL.md)
+dvc pull
+
+# Rejouer le pipeline (seules les étapes touchées sont relancées ; prepare exige la base démarrée)
+dvc repro
+dvc metrics show                  # métriques du champion
+dvc exp run -S train.test_size=0.25   # essai avec un autre paramètre, sans toucher params.yaml
+dvc exp show                      # comparaison des essais
+dvc push                          # partager données et modèles candidats
+
+# Suivi des essais et registre
+mlflow ui --backend-store-uri sqlite:///mlflow.db     # http://127.0.0.1:5000
+python ml\predict.py                                   # charge le champion par son alias et estime 4 biens
+mlflow run . -e cycle --env-manager local              # MLflow Projects : train, promote, predict
+
+# Tests du cycle (données synthétiques, registre temporaire : sans base ni données réelles)
+cd ml ; pytest
 ```
+Stockage DVC : `../dvc-stockage-dataagent` (dossier voisin du dépôt). Pour le partager entre membres,
+remplacer l'URL par un stockage commun : `dvc remote modify stockage url <chemin réseau, s3://…, gdrive://…>`.
+
 Dans l'application, l'agent appelle l'outil `estimer_bien` (`backend/app/agent/estimation.py`).
