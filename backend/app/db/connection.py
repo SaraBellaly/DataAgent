@@ -51,11 +51,11 @@ def get_db_info() -> dict[str, Any]:
         with pool_ro.connection(timeout=5) as conn:
             version, database, user = conn.execute(
                 "SELECT split_part(version(), ',', 1), current_database(), current_user"
-            ).fetchone()
+            ).fetchone() or ("", "", "")
             (tables_count,) = conn.execute(
                 "SELECT count(*) FROM information_schema.tables "
                 "WHERE table_schema = 'immo' AND table_type = 'BASE TABLE'"
-            ).fetchone()
+            ).fetchone() or (0,)
         return {
             "status": "connected",
             "postgresql_version": version,

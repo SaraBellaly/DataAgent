@@ -12,6 +12,13 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 
+def _one(row: Any) -> Any:
+    """Ligne d'un INSERT … RETURNING ou d'un agrégat : toujours présente (sinon erreur explicite)."""
+    if row is None:
+        raise RuntimeError("La base n'a renvoyé aucune ligne là où une ligne était attendue.")
+    return row
+
+
 # ---------------------------------------------------------------------------
 # Comptes
 # ---------------------------------------------------------------------------
@@ -22,7 +29,7 @@ def create_user(conn: Connection, email: str, password_hash: str) -> dict[str, A
             "RETURNING id, email, created_at",
             (email, password_hash),
         )
-        return cur.fetchone()
+        return _one(cur.fetchone())
 
 
 def get_user_for_login(conn: Connection, email: str) -> dict[str, Any] | None:
@@ -49,7 +56,7 @@ def record_failed_login(conn: Connection, user_id: int, max_failed: int, lockout
             "RETURNING ceil(extract(epoch FROM locked_until - now()))::int",
             {"id": user_id, "max": max_failed, "mins": lockout_minutes},
         )
-        (seconds,) = cur.fetchone()
+        (seconds,) = _one(cur.fetchone())
         return seconds
 
 
@@ -114,11 +121,11 @@ _HISTORY_COLUMNS = ("id, conversation_id, question, sql_propose, explication, re
 def add_history(conn: Connection, user_id: int, question: str, sql_propose: str | None,
                 explication: str | None, recommandations: list[str] | None = None,
                 conversation_id: int | None = None) -> int:
-    (history_id,) = conn.execute(
+    (history_id,) = _one(conn.execute(
         "INSERT INTO app.historique (user_id, question, sql_propose, explication, recommandations, conversation_id) "
         "VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
         (user_id, question, sql_propose, explication, recommandations or [], conversation_id),
-    ).fetchone()
+    ).fetchone())
     return history_id
 
 
@@ -157,9 +164,9 @@ def save_result(conn: Connection, user_id: int, history_id: int, result: dict[st
 # ---------------------------------------------------------------------------
 def create_conversation(conn: Connection, user_id: int, titre: str) -> int:
     titre = " ".join(titre.split())[:120] or "Nouvelle conversation"
-    (conversation_id,) = conn.execute(
+    (conversation_id,) = _one(conn.execute(
         "INSERT INTO app.conversations (user_id, titre) VALUES (%s, %s) RETURNING id", (user_id, titre),
-    ).fetchone()
+    ).fetchone())
     return conversation_id
 
 
@@ -231,4 +238,4 @@ def user_stats(conn: Connection, user_id: int) -> dict[str, Any]:
             "FROM app.historique WHERE user_id = %(u)s",
             {"u": user_id},
         )
-        return cur.fetchone()
+        return _one(cur.fetchone())

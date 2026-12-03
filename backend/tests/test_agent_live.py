@@ -21,6 +21,7 @@ pytestmark = [pytest.mark.llm, pytest.mark.integration,
 @pytest.fixture(scope="module")
 def session(_app_started):
     from fastapi.testclient import TestClient
+
     from app.main import app
     c = TestClient(app)
     email = unique_email()
@@ -61,13 +62,13 @@ def test_prix_bordeaux(session):
 
 
 def test_question_de_suivi_toulouse(session):
-    body, rows = ask_and_run(session, "et à Toulouse ?", CONVERSATIONS.get("bordeaux"))
+    _body, rows = ask_and_run(session, "et à Toulouse ?", CONVERSATIONS.get("bordeaux"))
     assert rows is not None, "la question de suivi doit proposer un SQL"
     assert 4153 in flat(rows)
 
 
 def test_top_communes(session):
-    body, rows = ask_and_run(session, "Quelles sont les 3 communes les plus chères au m² pour les appartements "
+    _body, rows = ask_and_run(session, "Quelles sont les 3 communes les plus chères au m² pour les appartements "
                                       "en 2025, parmi celles qui ont au moins 100 ventes ?")
     assert "75106" in flat(rows) or "Paris 6e Arrondissement" in flat(rows)
 
@@ -80,13 +81,13 @@ def test_requetes_lentes(session):
 def test_type2_nombre_de_transactions(session):
     """Type 2 de la fiche : nombre de transactions par commune, période et type de bien.
     Référence : 108 mutations distinctes (et non des lignes, valeur_fonciere étant répétée)."""
-    body, rows = ask_and_run(session, "Combien de maisons ont été vendues à Bordeaux en juin 2025 ?")
+    _body, rows = ask_and_run(session, "Combien de maisons ont été vendues à Bordeaux en juin 2025 ?")
     assert 108 in flat(rows)
 
 
 def test_type3_top_n_avec_filtre_population(session):
     """Type 3 de la fiche : top N de communes avec filtre de population (pmun, INSEE 2023)."""
-    body, rows = ask_and_run(session, "Quelles sont les 5 communes de plus de 100 000 habitants où le prix "
+    _body, rows = ask_and_run(session, "Quelles sont les 5 communes de plus de 100 000 habitants où le prix "
                                       "au m² des appartements est le plus élevé en 2025 ?")
     assert "Paris 16e Arrondissement" in flat(rows) or "75116" in flat(rows)
 

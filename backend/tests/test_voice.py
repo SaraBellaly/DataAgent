@@ -6,7 +6,7 @@ import pytest
 from app.agent.llm import LLMUnavailable
 from app.agent.speech import get_stt_client
 from app.main import app
-from tests.test_agent_flow import user  # noqa: F401 (fixture)
+from tests.test_agent_flow import user
 
 pytestmark = pytest.mark.integration
 AUDIO = b"\x1aE\xdf\xa3" + b"\x00" * 4000   # en-tête WebM + contenu factice

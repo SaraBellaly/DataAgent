@@ -9,7 +9,7 @@ import pandas as pd
 import psycopg
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
-from app.core.config import settings  # noqa: E402
+from app.core.config import settings
 
 SQL = """
 WITH m AS (

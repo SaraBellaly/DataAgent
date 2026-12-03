@@ -85,11 +85,11 @@ class OpenAICompatibleClient:
                     waits.append(seconds)
                     logger.warning("Quota atteint pour %s (%d s) : bascule vers le modèle suivant", model, seconds)
                     break
-        wait = min(waits) if waits else None
+        retry: int | None = min(waits) if waits else None
         raise LLMUnavailable(
             "Le service d'analyse est momentanément saturé"
-            + (f" : réessayez dans {wait} s." if wait else ", réessayez dans un instant."),
-            retry_after=wait,
+            + (f" : réessayez dans {retry} s." if retry else ", réessayez dans un instant."),
+            retry_after=retry,
         )
 
     def _complete_with_salvage(self, model: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> dict[str, Any]:
@@ -110,7 +110,8 @@ class OpenAICompatibleClient:
 
     def _complete_once(self, model: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> dict[str, Any]:
         try:
-            response = self._client.chat.completions.create(
+            # Messages et outils construits dynamiquement (dict) : les types stricts du SDK ne s'appliquent pas
+            response = self._client.chat.completions.create(  # type: ignore[call-overload]
                 model=model,
                 messages=messages,
                 tools=tools,

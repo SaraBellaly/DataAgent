@@ -49,7 +49,7 @@ class CheckedSql:
     sql: str  # texte d'origine, sans point-virgule final
 
 
-def _function_name(node: exp.Expression) -> str:
+def _function_name(node: exp.Func) -> str:
     if isinstance(node, exp.Anonymous):
         return str(node.name).lower()
     try:

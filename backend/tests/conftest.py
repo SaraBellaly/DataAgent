@@ -16,17 +16,14 @@ TEST_PASSWORD = "Motdepasse-de-test-1"
 
 @pytest.fixture(scope="session")
 def _app_started():
+    """Application démarrée (pools ouverts) : demandée seulement par les tests qui utilisent la base.
+    Les tests unitaires (garde-fou SQL, client du modèle…) n'en dépendent pas et tournent sans PostgreSQL."""
     # Une seule exécution du lifespan : les pools psycopg ne se rouvrent pas après fermeture
     with TestClient(app) as c:
         yield c
-    # (le nettoyage est fait dans _cleanup_test_users, avant la fermeture des pools)
-
-
-@pytest.fixture(scope="session", autouse=True)
-def _cleanup_test_users(_app_started):
-    yield
-    with pool_app.connection() as conn:
-        conn.execute("DELETE FROM app.users WHERE email LIKE 'pytest-%%@example.com'")
+        # Nettoyage des comptes de test, avant la fermeture des pools
+        with pool_app.connection() as conn:
+            conn.execute("DELETE FROM app.users WHERE email LIKE 'pytest-%%@example.com'")
 
 
 @pytest.fixture

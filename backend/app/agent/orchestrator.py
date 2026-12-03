@@ -12,8 +12,10 @@ import json
 import logging
 import re
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from functools import partial
+from typing import Any
 
 from app import repositories as repo
 from app.agent import estimation, tools
@@ -246,7 +248,7 @@ def ask(user_id: int, question: str, llm: ChatClient, conversation_id: int | Non
                 messages.append(_tool_message(call, f"ERREUR : outil inconnu {name}."))
                 continue
             try:
-                result = run.timed_db(lambda: handler(args))
+                result = run.timed_db(partial(handler, args))
             except (SqlRejected, tools.ToolError) as e:
                 result = f"ERREUR : {e}"
             messages.append(_tool_message(call, _truncate(result)))

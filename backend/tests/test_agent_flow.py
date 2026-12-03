@@ -58,6 +58,7 @@ def history_count(client):
     return len(client.get("/api/history").json())
 
 
+@pytest.mark.donnees
 def test_question_puis_validation_et_execution(user, use_llm):
     fake = use_llm(FakeLLM(
         {"tool_calls": [call("chercher_commune", nom="Bordeaux")]},
@@ -85,6 +86,7 @@ def test_question_puis_validation_et_execution(user, use_llm):
     assert item["question"] == "Prix moyen au m² à Bordeaux en 2025 ?" and item["sql_propose"] == SQL_BORDEAUX
 
 
+@pytest.mark.donnees
 def test_sql_refuse_renvoye_au_modele_qui_corrige(user, use_llm):
     fake = use_llm(FakeLLM(
         {"tool_calls": [call("repondre", explication="x", sql_propose="DELETE FROM immo.insee_communes")]},
@@ -98,6 +100,7 @@ def test_sql_refuse_renvoye_au_modele_qui_corrige(user, use_llm):
     assert refus.startswith("ERREUR : requête refusée")
 
 
+@pytest.mark.donnees
 def test_colonne_inventee_detectee_par_explain(user, use_llm):
     use_llm(FakeLLM(
         {"tool_calls": [call("repondre", explication="x", sql_propose="SELECT prix FROM v_prix_m2_commune_mat")]},
@@ -137,6 +140,7 @@ def test_trop_d_etapes(user, use_llm):
     assert r.status_code == 502 and history_count(user) == before
 
 
+@pytest.mark.donnees
 def test_historique_de_la_conversation_envoye_en_contexte(user, use_llm):
     use_llm(FakeLLM({"tool_calls": [call("repondre", explication="Bordeaux.", sql_propose=SQL_BORDEAUX)]}))
     conversation_id = user.post("/api/agent/questions",
@@ -151,6 +155,7 @@ def test_historique_de_la_conversation_envoye_en_contexte(user, use_llm):
     assert "33063" in past["tool_calls"][0]["function"]["arguments"]
 
 
+@pytest.mark.donnees
 def test_isolation_entre_utilisateurs(user, new_client, use_llm):
     use_llm(FakeLLM({"tool_calls": [call("repondre", explication="A.", sql_propose=SQL_BORDEAUX)]}))
     history_id = user.post("/api/agent/questions", json={"question": "Question privée de A"}).json()["history_id"]
@@ -172,6 +177,7 @@ def test_question_sans_session(client):
     assert client.post("/api/agent/questions", json={"question": "Prix ?"}).status_code == 401
 
 
+@pytest.mark.donnees
 def test_sql_modifie_en_base_refuse_a_l_execution(user, use_llm):
     """Défense en profondeur : même si l'historique contenait un SQL dangereux, il serait revérifié."""
     use_llm(FakeLLM({"tool_calls": [call("repondre", explication="ok", sql_propose=SQL_BORDEAUX)]}))
@@ -190,6 +196,7 @@ TEXTE_TOULOUSE = (
 )
 
 
+@pytest.mark.donnees
 def test_reponse_en_texte_avec_bloc_sql(user, use_llm):
     """gpt-oss rédige parfois sa réponse en Markdown : le bloc ```sql est extrait puis vérifié."""
     use_llm(FakeLLM({"content": TEXTE_TOULOUSE}))
@@ -202,6 +209,7 @@ def test_reponse_en_texte_avec_bloc_sql(user, use_llm):
     assert user.post(f"/api/agent/questions/{body['history_id']}/execution").json()["lignes"] == [[4153]]
 
 
+@pytest.mark.donnees
 def test_bloc_sql_dangereux_en_texte_refuse(user, use_llm):
     fake = use_llm(FakeLLM(
         {"content": "Voici :\n```sql\nDELETE FROM immo.insee_communes;\n```"},
@@ -222,6 +230,7 @@ def test_reponse_en_texte_sans_sql_acceptee_apres_un_rappel(user, use_llm):
     assert "sql_propose" in fake.received[1][-1]["content"]
 
 
+@pytest.mark.donnees
 def test_texte_sans_requete_puis_requete_apres_rappel(user, use_llm):
     """Cas EXP-01 Q08 : le modèle décrit sa méthode sans écrire la requête ; le rappel la fait proposer."""
     use_llm(FakeLLM(
@@ -234,6 +243,7 @@ def test_texte_sans_requete_puis_requete_apres_rappel(user, use_llm):
 
 
 
+@pytest.mark.donnees
 def test_diagnostic_et_temps_dans_la_reponse(user, use_llm):
     """Fiche 5.1 (diagnostic si la requête est lente) et Q13 (temps du modèle séparé de la base)."""
     slow = "SELECT nom_commune, prix_m2_moyen FROM immo.v_prix_m2_commune WHERE code_commune = '33063'"
@@ -251,6 +261,7 @@ def test_diagnostic_et_temps_dans_la_reponse(user, use_llm):
     assert fast["diagnostic_performance"] is None
 
 
+@pytest.mark.donnees
 def test_plan_analyze_sur_demande(user, use_llm):
     use_llm(FakeLLM({"tool_calls": [call("repondre", explication="ok", sql_propose=SQL_BORDEAUX)]}))
     history_id = user.post("/api/agent/questions", json={"question": "Prix ?"}).json()["history_id"]
@@ -258,6 +269,7 @@ def test_plan_analyze_sur_demande(user, use_llm):
     assert plan["analyze"] is True and "actual time" in plan["plan"]
 
 
+@pytest.mark.donnees
 def test_reponse_json_ecrite_en_texte(user, use_llm):
     """gpt-oss écrit parfois les arguments de repondre en JSON dans le texte : lus comme un appel."""
     texte = json.dumps({"explication": "Les données ne couvrent que 2025.", "sql_propose": SQL_BORDEAUX,
@@ -269,6 +281,7 @@ def test_reponse_json_ecrite_en_texte(user, use_llm):
     assert body["etapes"] == ["texte_json", "repondre"]
 
 
+@pytest.mark.donnees
 def test_reponse_json_avec_sql_dangereux_refusee(user, use_llm):
     texte = json.dumps({"explication": "x", "sql_propose": "DROP TABLE immo.dvf_mutations"})
     use_llm(FakeLLM({"content": texte},

@@ -18,7 +18,8 @@ from functools import lru_cache
 from typing import Any
 
 import psycopg
-from psycopg import errors, sql as pgsql
+from psycopg import errors
+from psycopg import sql as pgsql
 
 from app.agent.sql_guard import CheckedSql, check_select
 from app.db.connection import pool_ro

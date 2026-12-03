@@ -1,0 +1,43 @@
+# Configuration des outils de qualité (ruff, mypy, pytest-cov), partagée par backend/, ml/ et evaluation/.
+# Lancement depuis la racine :  ruff check .   |   mypy   |   cd backend ; pytest --cov
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["frontend", "maquette", "**/.venv", "mlruns", "mlartifacts"]
+
+[tool.ruff.lint]
+# E/W : style PEP 8, F : erreurs (noms inconnus, imports inutiles), I : ordre des imports,
+# B : pièges courants, UP : syntaxe Python moderne, SIM : simplifications, RUF : règles propres à ruff
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = [
+    "B008",    # Depends(...) en valeur par défaut : c'est l'usage normal de FastAPI
+    "SIM108",  # ternaires imbriqués : le if/else reste plus lisible
+    "RUF001", "RUF002", "RUF003",   # caractères typographiques français (’, «, ») dans les textes
+]
+
+[tool.ruff.lint.pycodestyle]
+max-line-length = 140   # le formateur vise 120 ; tolérance pour les messages et docstrings en français
+
+[tool.ruff.lint.per-file-ignores]
+"backend/tests/*" = ["F811", "F401", "E501"]   # fixtures pytest redéclarées en paramètre ; questions longues
+"evaluation/*" = ["E501"]                         # jeu de questions et textes du rapport
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["backend/app"]
+mypy_path = "backend"
+ignore_missing_imports = true
+warn_unused_ignores = true
+plugins = ["pydantic.mypy"]
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["*/tests/*"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true

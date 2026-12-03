@@ -9,6 +9,7 @@ ventes connues de la commune (latitude et longitude médianes) : l'outil donne u
 commune, pas une expertise d'une adresse. Lecture seule, comme les autres outils.
 """
 import json
+import os
 import warnings
 from functools import lru_cache
 from pathlib import Path
@@ -20,7 +21,8 @@ import pandas as pd
 from app.agent.tools import ToolError, _read_only
 from app.db.connection import pool_ro
 
-MODELES = Path(__file__).resolve().parents[3] / "ml" / "models"
+# Dossier des modèles : ml/models du dépôt, ou ML_MODELS_DIR (image Docker : /app/ml/models)
+MODELES = Path(os.environ.get("ML_MODELS_DIR") or Path(__file__).resolve().parents[3] / "ml" / "models")
 TYPES = {"appartement": "Appartement", "maison": "Maison"}
 MOIS_NEUTRE = 6   # milieu de l'année : la date de la future vente n'est pas connue
 BORNES = {"surface": (9, 500), "pieces": (1, 12)}
@@ -36,7 +38,7 @@ def _charger() -> tuple[Any, Any, dict]:
         metrics = json.loads((MODELES / "metrics.json").read_text(encoding="utf-8"))
     except FileNotFoundError:
         raise ToolError("Les modèles d'estimation ne sont pas disponibles : lancer « python ml/train.py ».") from None
-    except Exception:  # noqa: BLE001 - version de bibliothèque ou fichier illisible
+    except Exception:
         raise ToolError("Les modèles d'estimation sont illisibles avec cette version de scikit-learn : "
                         "relancer « python ml/train.py ».") from None
     return regression, classification, metrics

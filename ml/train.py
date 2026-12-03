@@ -27,20 +27,29 @@ from sklearn.compose import ColumnTransformer, TransformedTargetRegressor
 from sklearn.dummy import DummyClassifier, DummyRegressor
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 from sklearn.linear_model import LogisticRegression, Ridge
-from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score, mean_absolute_error,
-                             median_absolute_error, r2_score, root_mean_squared_error)
+from sklearn.metrics import (
+    accuracy_score,
+    confusion_matrix,
+    f1_score,
+    mean_absolute_error,
+    median_absolute_error,
+    r2_score,
+    root_mean_squared_error,
+)
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from data import charger  # noqa: E402
-from app.agent.voisins import COLONNES as VOISINS, PrixParM2, VoisinsPrix  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
+from app.agent.voisins import COLONNES as VOISINS
+from app.agent.voisins import PrixParM2, VoisinsPrix
+from data import charger
 
 GRAINE = 42
 DOSSIER = Path(__file__).resolve().parent / "models"
 CATEGORIES = ["type_local", "dep"]
-NUMERIQUES = ["surface", "pieces", "terrain", "lat", "lon", "mois", "lots"] + VOISINS
+NUMERIQUES = ["surface", "pieces", "terrain", "lat", "lon", "mois", "lots", *VOISINS]
 NIVEAUX = ["abordable", "moyen", "cher"]
 
 

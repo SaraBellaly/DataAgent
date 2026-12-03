@@ -12,21 +12,18 @@ pytestmark = pytest.mark.integration
 
 @pytest.mark.parametrize("table", ["app.users", "app.sessions", "app.historique"])
 def test_analyst_ro_ne_lit_pas_les_comptes_ni_l_historique(_app_started, table):
-    with pool_ro.connection() as conn:
-        with pytest.raises(psycopg.errors.InsufficientPrivilege):
-            conn.execute(f"SELECT * FROM {table} LIMIT 1")
+    with pool_ro.connection() as conn, pytest.raises(psycopg.errors.InsufficientPrivilege):
+        conn.execute(f"SELECT * FROM {table} LIMIT 1")
 
 
 def test_app_agent_ne_lit_pas_les_donnees_metier(_app_started):
-    with pool_app.connection() as conn:
-        with pytest.raises(psycopg.errors.InsufficientPrivilege):
-            conn.execute("SELECT * FROM immo.insee_communes LIMIT 1")
+    with pool_app.connection() as conn, pytest.raises(psycopg.errors.InsufficientPrivilege):
+        conn.execute("SELECT * FROM immo.insee_communes LIMIT 1")
 
 
 def test_app_agent_ne_modifie_pas_la_structure(_app_started):
-    with pool_app.connection() as conn:
-        with pytest.raises(psycopg.errors.InsufficientPrivilege):
-            conn.execute("CREATE TABLE app.intrus (id int)")
+    with pool_app.connection() as conn, pytest.raises(psycopg.errors.InsufficientPrivilege):
+        conn.execute("CREATE TABLE app.intrus (id int)")
 
 
 def test_roles_utilises(_app_started):

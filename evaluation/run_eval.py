@@ -21,12 +21,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
-from app import repositories as repo                      # noqa: E402
-from app.agent import orchestrator, tools                  # noqa: E402
+from questions import QUESTIONS  # noqa: E402
+
+from app import repositories as repo  # noqa: E402
+from app.agent import orchestrator, tools  # noqa: E402
 from app.agent.llm import LLMUnavailable, OpenAICompatibleClient  # noqa: E402
-from app.core.security import hash_password                # noqa: E402
+from app.core.security import hash_password  # noqa: E402
 from app.db.connection import close_pools, open_pools, pool_app, pool_ro  # noqa: E402
-from questions import QUESTIONS                            # noqa: E402
 
 EVAL_EMAIL = "pytest-eval@example.com"
 

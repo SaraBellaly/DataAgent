@@ -2,6 +2,8 @@
 Conversations (écran Historique) : liste, détail avec résultats déjà obtenus, renommage, suppression.
 Chaque utilisateur ne voit que les siennes ; celles d'un autre renvoient « Introuvable. ».
 """
+from typing import Any
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app import repositories as repo
@@ -10,7 +12,7 @@ from app.db.connection import pool_app
 from app.schemas import ConversationDetail, ConversationOut, Message, RenameRequest
 
 router = APIRouter(prefix="/api/conversations", tags=["conversations"])
-NOT_FOUND = {401: {"model": Message}, 404: {"model": Message}}
+NOT_FOUND: dict[int | str, dict[str, Any]] = {401: {"model": Message}, 404: {"model": Message}}
 
 
 @router.get("", response_model=list[ConversationOut], responses={401: {"model": Message}})

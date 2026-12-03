@@ -15,7 +15,8 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    FRONTEND_DIST=/app/frontend_dist
+    FRONTEND_DIST=/app/frontend_dist \
+    ML_MODELS_DIR=/app/ml/models
 WORKDIR /app
 
 # psycopg[binary] embarque libpq : aucune dépendance système à compiler

@@ -8,6 +8,8 @@
 L'échange est toujours relu dans l'historique de l'utilisateur de la session : on ne peut
 valider que SA requête, et jamais un SQL envoyé directement par le navigateur.
 """
+from typing import Any
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.encoders import jsonable_encoder
 
@@ -22,7 +24,7 @@ from app.schemas import AgentAnswerOut, ExecutionResult, Message, PlanOut, Quest
 
 router = APIRouter(prefix="/api/agent", tags=["agent"])
 
-ERRORS = {401: {"model": Message}, 404: {"model": Message}, 422: {"model": Message},
+ERRORS: dict[int | str, dict[str, Any]] = {401: {"model": Message}, 404: {"model": Message}, 422: {"model": Message},
           502: {"model": Message}, 503: {"model": Message}}
 
 

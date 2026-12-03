@@ -23,6 +23,7 @@ def test_metriques_du_modele_au_dessus_des_seuils():
     assert m["donnees"]["test"] > 10_000                        # évalué sur des ventes jamais vues
 
 
+@pytest.mark.donnees
 def test_estimation_bordeaux(_app_started):
     code = tools.find_commune("Bordeaux")[0]["code_insee"]
     r = estimation.estimate_property(code, "Appartement", 65, 3)
@@ -32,6 +33,7 @@ def test_estimation_bordeaux(_app_started):
     assert 3_000 < r["prix_m2_estime"] < 8_000
 
 
+@pytest.mark.donnees
 def test_plus_grand_et_plus_cher(_app_started):
     code = "69383"   # Lyon 3e arrondissement
     petit = estimation.estimate_property(code, "Appartement", 30, 1)["prix_estime_eur"]

@@ -5,8 +5,8 @@ import json
 
 import pytest
 
-from tests.test_agent_flow import SQL_BORDEAUX, FakeLLM, call, use_llm, user  # noqa: F401 (fixtures)
 from tests.conftest import TEST_PASSWORD, unique_email
+from tests.test_agent_flow import SQL_BORDEAUX, FakeLLM, call, use_llm, user
 
 pytestmark = pytest.mark.integration
 
@@ -22,6 +22,7 @@ def ask(client, question, conversation_id=None):
     return r.json()
 
 
+@pytest.mark.donnees
 def test_premiere_question_cree_une_conversation_intitulee(user, use_llm):
     use_llm(FakeLLM(answer()))
     body = ask(user, "Prix moyen au m² à Bordeaux en 2025 ?")
@@ -30,6 +31,7 @@ def test_premiere_question_cree_une_conversation_intitulee(user, use_llm):
     assert convs[0]["titre"] == "Prix moyen au m² à Bordeaux en 2025 ?" and convs[0]["nb_echanges"] == 1
 
 
+@pytest.mark.donnees
 def test_contexte_limite_a_la_conversation(user, use_llm):
     use_llm(FakeLLM(answer(text="Bordeaux.")))
     first = ask(user, "Question de la conversation A")
@@ -39,6 +41,7 @@ def test_contexte_limite_a_la_conversation(user, use_llm):
     assert "conversation A" not in json.dumps(fake.received[0], ensure_ascii=False)
 
 
+@pytest.mark.donnees
 def test_detail_conversation_et_resultat_conserve(user, use_llm):
     use_llm(FakeLLM(answer()))
     body = ask(user, "Prix à Bordeaux ?")
@@ -54,6 +57,7 @@ def test_detail_conversation_et_resultat_conserve(user, use_llm):
     assert detail["echanges"][1]["resultat"] is None
 
 
+@pytest.mark.donnees
 def test_renommer_et_supprimer_une_conversation(user, use_llm):
     use_llm(FakeLLM(answer()))
     body = ask(user, "À supprimer")
@@ -65,6 +69,7 @@ def test_renommer_et_supprimer_une_conversation(user, use_llm):
     assert user.get(f"/api/history/{body['history_id']}").status_code == 404   # échanges supprimés
 
 
+@pytest.mark.donnees
 def test_supprimer_un_echange(user, use_llm):
     use_llm(FakeLLM(answer()))
     body = ask(user, "Échange à supprimer")
@@ -72,6 +77,7 @@ def test_supprimer_un_echange(user, use_llm):
     assert user.delete(f"/api/history/{body['history_id']}").status_code == 404
 
 
+@pytest.mark.donnees
 def test_conversations_cloisonnees(user, new_client, use_llm):
     use_llm(FakeLLM(answer()))
     cid = ask(user, "Conversation privée de A")["conversation_id"]
@@ -89,6 +95,7 @@ def test_conversations_cloisonnees(user, new_client, use_llm):
     assert other.get("/api/conversations").json() == []
 
 
+@pytest.mark.donnees
 def test_tableau_de_bord(user, use_llm):
     empty = user.get("/api/dashboard").json()
     assert empty["nb_questions"] == 0 and empty["derniere_activite"] is None

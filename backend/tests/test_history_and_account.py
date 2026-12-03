@@ -35,7 +35,7 @@ def test_historique_personnel(new_client):
 
 
 def test_acces_croise_entre_deux_comptes(new_client):
-    a, a_id = make_user(new_client)
+    _a, a_id = make_user(new_client)
     b, _ = make_user(new_client)
     entry = add_entry(a_id, "Question privée de A")
 
@@ -48,7 +48,7 @@ def test_acces_croise_entre_deux_comptes(new_client):
 
 def test_parametre_utilisateur_ignore(new_client):
     """L'identifiant vient de la session : un user_id ajouté par le navigateur ne change rien."""
-    a, a_id = make_user(new_client)
+    _a, a_id = make_user(new_client)
     b, _ = make_user(new_client)
     add_entry(a_id, "Question privée de A")
     assert b.get("/api/history", params={"user_id": a_id}).json() == []
