@@ -8,6 +8,7 @@
 L'échange est toujours relu dans l'historique de l'utilisateur de la session : on ne peut
 valider que SA requête, et jamais un SQL envoyé directement par le navigateur.
 """
+import logging
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -23,6 +24,9 @@ from app.db.connection import pool_app
 from app.schemas import AgentAnswerOut, ExecutionResult, Message, PlanOut, QuestionRequest
 
 router = APIRouter(prefix="/api/agent", tags=["agent"])
+# Journal des actions de l'agent soumises à validation : qui a exécuté quoi, et ce qui a été refusé.
+# Le texte du SQL n'est pas journalisé ici (il est dans l'historique de l'utilisateur, en base).
+audit = logging.getLogger("app.audit")
 
 ERRORS: dict[int | str, dict[str, Any]] = {401: {"model": Message}, 404: {"model": Message}, 422: {"model": Message},
           502: {"model": Message}, 503: {"model": Message}}
@@ -68,7 +72,10 @@ def execute_validated(history_id: int, user: dict = Depends(get_current_user)):
     try:
         result = tools.execute_select(sql, max_rows=settings.agent_max_result_rows)
     except (SqlRejected, tools.ToolError) as e:
+        audit.warning("Exécution refusée : utilisateur %s, échange %s : %s", user["id"], history_id, e)
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(e)) from None
+    audit.info("Exécution validée : utilisateur %s, échange %s, %s ligne(s) en %s ms", user["id"], history_id,
+               result["nb_lignes"], result["duree_ms"])
     result = jsonable_encoder(result)   # dates, décimaux… -> JSON
     with pool_app.connection() as conn:
         repo.save_result(conn, user["id"], history_id, result)

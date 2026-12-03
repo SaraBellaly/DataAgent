@@ -1,5 +1,7 @@
 # Agent de gestion de base de données : marché immobilier français
 
+[![CI](https://github.com/SaraBellaly/DataAgent/actions/workflows/ci.yml/badge.svg)](https://github.com/SaraBellaly/DataAgent/actions/workflows/ci.yml)
+
 Base PostgreSQL 16 destinée à un agent qui analyse les requêtes SQL : repérer les requêtes
 coûteuses, lire leurs plans `EXPLAIN`, expliquer leur lenteur, proposer des index ou des
 réécritures, et traduire des questions métier en SQL. **L'agent ne modifie jamais la structure de
@@ -16,10 +18,16 @@ Données : deux sources publiques reliées par le code commune INSEE.
 **Phase 2 terminée** : optimisation des performances (vue matérialisée), identification des codes orphelins.  
 **Phase 3, authentification terminée** : application FastAPI (`backend/`), inscription, connexion
 par session de 8 h (cookie `HttpOnly` + `SameSite`), blocage après 5 échecs, historique personnel,
-suppression du compte. Voir [backend/README.md](backend/README.md).
+suppression du compte. Voir [backend/README.md](backend/README.md).  
+**Phase 4 terminée** : agent SQL (outils en lecture seule, exécution après validation), interface React
+et voix, estimation du prix d'un bien par apprentissage automatique (outil `estimer_bien`), cycle MLOps
+(DVC, MLflow, promotion du champion), qualité et intégration continue. Version **1.0.0**
+([CHANGELOG.md](CHANGELOG.md)).
 
 ## Sommaire
 
+- [Démarrage rapide : une commande](#démarrage-rapide--une-commande)
+- [Architecture](#architecture)
 - [Arborescence](#arborescence)
 - [Prérequis](#prérequis)
 - [Installation](#installation)
@@ -29,9 +37,59 @@ suppression du compte. Voir [backend/README.md](backend/README.md).
 - [Requêtes d'exemple](#requêtes-dexemple)
 - [La vue v_prix_m2_commune et sa version matérialisée](#la-vue-v_prix_m2_commune-et-sa-version-matérialisée)
 - [Codes orphelins](#codes-orphelins)
+- [Estimation et cycle ML](#estimation-et-cycle-ml)
+- [Qualité, tests et intégration continue](#qualité-tests-et-intégration-continue)
 - [Sécurité](#sécurité)
 - [Limites connues](#limites-connues)
 - [Points ouverts](#points-ouverts)
+
+## Démarrage rapide : une commande
+
+Sur une machine vierge avec **Docker Desktop** démarré (Windows PowerShell 5.1+, ou `pwsh` sous macOS/Linux) :
+
+```powershell
+git clone https://github.com/SaraBellaly/DataAgent.git ; cd DataAgent
+.\scripts\installer.ps1 -LlmApiKey gsk_votre_cle     # clé gratuite : https://console.groq.com
+```
+
+Le script enchaîne toutes les étapes décrites plus bas et dans [INSTALL.md](INSTALL.md) : `.env` avec des
+mots de passe aléatoires, téléchargement des données publiques (environ 120 Mo), base et rôles, mot de passe
+exigé pour les connexions locales, chargement (environ 5 min), vue matérialisée, puis construction et
+lancement de l'application. Il est idempotent : relancé, il saute ce qui est déjà fait.
+Application : **http://127.0.0.1:8000** (créer un compte, puis poser une question).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[Navigateur<br>texte ou voix] -->|HTTPS local, cookie de session| F
+    subgraph APP[Conteneur backend : image Docker unique]
+        F[FastAPI<br>interface React compilée + API] --> AU[Authentification<br>argon2id, sessions]
+        F --> A[Orchestrateur de l'agent<br>boucle d'appel d'outils]
+        A --> G[Garde-fou SQL<br>sqlglot : un seul SELECT]
+        A --> T[Outils en lecture seule<br>schéma, communes, pg_stat_statements, EXPLAIN]
+        A --> E[estimer_bien<br>modèles ML ml/models]
+    end
+    A <-->|question, outils| L[Groq : gpt-oss-120b<br>secours gpt-oss-20b, Whisper]
+    AU & A -->|rôle app_agent| H[(PostgreSQL : schéma app<br>comptes, sessions, historique)]
+    T & E -->|rôle analyst_ro, lecture seule| D[(PostgreSQL : schéma immo<br>DVF 2025, INSEE, vue matérialisée)]
+    F -->|exécution après clic « Valider »<br>analyst_ro| D
+    subgraph MLOPS[Cycle ML hors ligne : ml/]
+        P[prepare] --> TR[train] --> PR[promote] --> PD[predict]
+        TR -. runs .-> M[(MLflow<br>suivi + registre)]
+        PR -. alias champion .-> M
+    end
+    D --> P
+    PR -->|fichiers du champion| E
+```
+
+**Parcours d'une question.** Le navigateur envoie la question (ou l'audio, transcrit par Whisper) avec le
+cookie de session. FastAPI identifie l'utilisateur, puis l'orchestrateur envoie au modèle la question, la
+liste des outils et les échanges récents **de cette conversation seulement**. Le modèle appelle des outils
+(schéma, recherche de commune, requêtes coûteuses, `EXPLAIN`, `estimer_bien`) ; chaque appel s'exécute
+avec le rôle `analyst_ro`, en lecture seule et limité à 30 s. La réponse finale (explication, SQL proposé,
+recommandations) est enregistrée dans l'historique de l'utilisateur. Le SQL proposé n'est exécuté que
+lorsque l'utilisateur clique sur « Valider et exécuter », après une nouvelle vérification.
 
 ## Arborescence
 
@@ -40,8 +98,13 @@ DataAgent/
 ├── data/raw/                  # fichiers bruts (non versionnés, cf. docs/sources.md)
 ├── docs/
 │   ├── sources.md             # provenance des données, codes hors référentiel
-│   └── securite.md            # rôles, authentification, droits sensibles, incidents
+│   ├── securite.md            # rôles, authentification, droits sensibles, incidents
+│   ├── compte-rendu.md        # compte rendu du projet (choix, résultats mesurés, limites)
+│   └── fiches-suivi.md        # fiches de suivi hebdomadaires et contribution par membre
 ├── scripts/
+│   ├── installer.ps1          # installation complète en une commande
+│   ├── ci-init-db.sh          # base de test vide pour la CI
+│   ├── verifier-livrable.ps1  # clone propre + installation + contrôles (machine vierge simulée)
 │   ├── _common.ps1            # fonctions partagées (lecture de .env, appel de psql dans le conteneur)
 │   ├── init-db.ps1            # extension, rôles, schémas, tables, vues, schéma app (idempotent)
 │   ├── load.ps1               # chargement des CSV (staging puis INSERT typé), option -DryRun
@@ -59,6 +122,12 @@ DataAgent/
 │   ├── verify.sql             # contrôles lancés par verify.ps1          (analyst_ro)
 │   └── load/                  # tables de transit et scripts de chargement (immo_admin)
 ├── backend/                   # API FastAPI : authentification, agent, voix (cf. backend/README.md)
+├── ml/                        # estimation : prepare, train, promote, predict, tests (cf. ml/README.md)
+├── evaluation/                # jeu de 15 questions de référence et résultats de l'agent
+├── .github/workflows/ci.yml   # intégration continue (ruff, mypy, pytest, ML, front, Docker)
+├── params.yaml, dvc.yaml      # paramètres et pipeline ML (DVC) ; dvc.lock fige l'état
+├── MLproject                  # point d'entrée MLflow Projects
+├── pyproject.toml             # configuration de ruff, mypy et de la couverture
 ├── frontend/                  # interface React : conversation, mascotte 3D, voix (cf. frontend/README.md)
 ├── maquette/index.html        # maquette statique des quatre écrans
 ├── docker-compose.yml         # PostgreSQL 16 (pg_stat_statements) et service backend
@@ -390,6 +459,37 @@ Côté référentiel, 20 codes n'ont pas de population : Paris (75056), Lyon (69
 (13055), dont la population est publiée par arrondissement, et les 17 communes de Mayotte, absentes
 du fichier « France hors Mayotte ».
 
+## Estimation et cycle ML
+
+L'outil `estimer_bien` de l'agent répond à « combien vaut ce bien ? » avec deux modèles entraînés sur
+309 804 ventes DVF 2025 (détail et résultats : [ml/README.md](ml/README.md)) :
+
+| Modèle | Mesure sur 61 961 ventes jamais vues, bien au centre de sa commune | Référence naïve |
+|---|---|---|
+| Prix du bien (régression, HistGradientBoosting) | R² 0,713, erreur médiane 18,6 % | erreur médiane 40,7 % |
+| Niveau de prix au m² (abordable / moyen / cher) | exactitude et F1 macro 0,714 | F1 macro 0,166 |
+
+Le cycle est reproductible et traçable : **Git** pour le code et la configuration, **DVC** pour les données
+et le pipeline `prepare → train → promote → predict`, **MLflow** pour les essais et le registre. Un modèle
+n'est mis en service (alias `champion`) que s'il franchit les seuils de `params.yaml` et n'est pas moins bon
+que le champion en place.
+
+## Qualité, tests et intégration continue
+
+| Contrôle | Commande | Résultat |
+|---|---|---|
+| Style et erreurs | `ruff check .` | 0 erreur |
+| Typage | `mypy` | 0 erreur (30 fichiers) |
+| Tests backend (base réelle) | `cd backend ; pytest --cov` | 135 réussis, 11 ignorés (appels réels au modèle) ; couverture 94 % |
+| Tests du cycle ML | `cd ml ; pytest` | 19 réussis (données synthétiques, registre MLflow temporaire) |
+| Évaluation de l'agent | `python evaluation/run_eval.py` | 14/15 questions justes (`gpt-oss-120b`) |
+
+La CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) rejoue ces contrôles à chaque push et pull
+request, sur une machine vierge : base PostgreSQL de test (schéma seul), couverture minimale de 80 %, tests
+du cycle ML, lint et build de l'interface, construction de l'image Docker et chargement des modèles. Les
+tests marqués `donnees` (qui lisent les 3,8 millions de lignes DVF) et `llm` (appels payants au modèle)
+tournent en local.
+
 ## Sécurité
 
 Résumé. Le détail, les vérifications et l'historique sont dans [docs/securite.md](docs/securite.md).
@@ -437,10 +537,17 @@ Résumé. Le détail, les vérifications et l'historique sont dans [docs/securit
   `verify.ps1`. Les jointures avec `insee_communes` doivent être des `LEFT JOIN` pour garder ces
   lignes.
 
+- **Estimation** : une seule année (2025), bien placé au centre de sa commune ; l'état, l'étage et la rue
+  ne sont pas connus (erreur médiane d'environ 19 %). Voir [ml/README.md](ml/README.md#limites-à-connaître).
+- **Agent** : 14/15 questions de référence ; il arrive que le modèle réponde sans proposer de SQL (Q08).
+  Le quota gratuit de Groq (8 000 tokens par minute) limite le débit.
+- **Registre MLflow local** : `mlflow.db` n'est pas partagé entre postes ; le champion servi est versionné
+  dans Git (`ml/models/`, `champion.json`).
+
 ## Points ouverts
 
 - **Volume neuf** : la configuration `scram-sha-256` des connexions locales est à refaire (voir
   [Installation](#installation), étape 3).
 - ~~**Codes 44219, 49069, 49144**~~ : **RÉSOLU en Phase 2** — identifiés via `v_mvt_commune_2026.csv`.
-- **Agent et écrans** : outils en lecture seule, traduction question → SQL et pages HTML restent
-  à faire (calendrier de la fiche de cadrage, section 7).
+- **Stockage DVC partagé** : le stockage par défaut est un dossier local ; pour travailler à plusieurs,
+  le remplacer par un stockage commun (`dvc remote modify stockage url …`).

@@ -3,6 +3,7 @@ Parcours de l'écran Question avec un faux modèle (aucun appel réseau, aucun q
 question -> outils -> SQL proposé (non exécuté) -> validation -> résultats (fiche, Q4 et Q10).
 """
 import json
+import logging
 
 import pytest
 
@@ -59,7 +60,7 @@ def history_count(client):
 
 
 @pytest.mark.donnees
-def test_question_puis_validation_et_execution(user, use_llm):
+def test_question_puis_validation_et_execution(user, use_llm, caplog):
     fake = use_llm(FakeLLM(
         {"tool_calls": [call("chercher_commune", nom="Bordeaux")]},
         {"tool_calls": [call("repondre", explication="Prix moyen au m² des appartements.",
@@ -75,9 +76,12 @@ def test_question_puis_validation_et_execution(user, use_llm):
     assert "33063" in tool_msgs[0]["content"]
 
     # Rien n'a été exécuté avant la validation ; l'utilisateur valide :
-    r = user.post(f"/api/agent/questions/{body['history_id']}/execution")
+    with caplog.at_level(logging.INFO, logger="app.audit"):
+        r = user.post(f"/api/agent/questions/{body['history_id']}/execution")
     assert r.status_code == 200
     assert r.json()["lignes"] == [["Bordeaux", 1262, 4480]]
+    # Garde-fou : l'exécution validée est journalisée côté serveur
+    assert any(f"échange {body['history_id']}, 1 ligne(s)" in m for m in caplog.messages)
 
     plan = user.get(f"/api/agent/questions/{body['history_id']}/plan").json()
     assert plan["analyze"] is False and "Scan" in plan["plan"]
@@ -178,15 +182,18 @@ def test_question_sans_session(client):
 
 
 @pytest.mark.donnees
-def test_sql_modifie_en_base_refuse_a_l_execution(user, use_llm):
+def test_sql_modifie_en_base_refuse_a_l_execution(user, use_llm, caplog):
     """Défense en profondeur : même si l'historique contenait un SQL dangereux, il serait revérifié."""
     use_llm(FakeLLM({"tool_calls": [call("repondre", explication="ok", sql_propose=SQL_BORDEAUX)]}))
     history_id = user.post("/api/agent/questions", json={"question": "Prix ?"}).json()["history_id"]
     with pool_app.connection() as conn:
         conn.execute("UPDATE app.historique SET sql_propose = 'DELETE FROM immo.insee_communes' WHERE id = %s",
                      (history_id,))
-    r = user.post(f"/api/agent/questions/{history_id}/execution")
+    with caplog.at_level(logging.INFO, logger="app.audit"):
+        r = user.post(f"/api/agent/questions/{history_id}/execution")
     assert r.status_code == 422 and "SELECT" in r.json()["detail"]
+    assert any(m.startswith("Exécution refusée : utilisateur") and f"échange {history_id}" in m
+               for m in caplog.messages)
 
 
 TEXTE_TOULOUSE = (
@@ -290,3 +297,4 @@ def test_reponse_json_avec_sql_dangereux_refusee(user, use_llm):
     assert r.status_code == 200, r.text
     body = r.json()
     assert "sql_refuse" in body["etapes"] and body["sql_propose"] == SQL_BORDEAUX
+

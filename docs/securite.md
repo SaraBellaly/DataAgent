@@ -199,3 +199,21 @@ identifiant inexistant.
 
 **Erreurs.** Le gestionnaire global renvoie « Erreur interne du serveur. », sans détail SQL ni
 trace. Le détail n'apparaît que dans les journaux du serveur.
+
+## Garde-fous de l'agent et journalisation (2026-12-03)
+
+| Action de l'agent | Garde-fou | Trace | Test |
+|---|---|---|---|
+| Proposer un SQL | une seule instruction `SELECT` (analyse `sqlglot`), schémas `app` et fonctions de fichiers interdits | historique : question, SQL, explication | `test_sql_guard.py` (39 cas) |
+| Exécuter un SQL | **uniquement après clic « Valider »**, SQL relu dans l'historique de l'utilisateur (jamais envoyé par le navigateur), revérifié, rôle `analyst_ro`, 30 s au plus | journal `app.audit` : utilisateur, échange, lignes, durée ; `historique.executed_at` | `test_question_puis_validation_et_execution` |
+| SQL modifié ou dangereux à l'exécution | refus 422 | journal `app.audit` (avertissement « Exécution refusée ») | `test_sql_modifie_en_base_refuse_a_l_execution` |
+| Recommander un index | texte seulement, jamais appliqué (aucun droit de création) | historique : recommandations | `verify.ps1` (17 opérations interdites) |
+| Estimer un bien (`estimer_bien`) | entrées bornées (surface 9-500 m², 1-12 pièces, type connu) ; modèle refusé s'il a été écrit avec une autre version de scikit-learn | réponse enregistrée dans l'historique | `test_estimation.py` |
+| Chaque question | modèle, nombre d'étapes, tokens, temps du modèle et de la base | journal applicatif (`orchestrator`) | `test_agent_flow.py` |
+
+Les journaux ne contiennent ni le texte du SQL ni les résultats (ils restent dans l'historique de
+l'utilisateur, en base) : `docker compose logs backend | Select-String app.audit`.
+
+**Fichiers de modèles (joblib).** Charger un fichier joblib peut exécuter du code : l'application ne charge
+que les fichiers de `ml/models/`, versionnés dans le dépôt et produits par l'étape `promote` du pipeline. Le
+registre MLflow et le stockage DVC ne sont pas exposés par l'application.

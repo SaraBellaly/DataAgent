@@ -1,0 +1,111 @@
+---
+marp: true
+paginate: true
+title: DataAgent, agent d'analyse SQL du marché immobilier
+---
+
+<!-- Diapositives au format Marp : export PDF ou PPTX avec l'extension « Marp for VS Code »
+     ou `npx @marp-team/marp-cli docs/soutenance.md --pdf`. Durée : 20 min (12 de démo, 8 de questions). -->
+
+# DataAgent
+## Un agent qui lit, explique et interroge une base PostgreSQL de 3,8 millions de ventes
+
+Sara Bellaly, Douaa Atata
+Développement et déploiement d'applications intelligentes, 04/12/2026, version 1.0.0
+
+---
+
+## 1. Le problème
+
+- Base DVF 2025 : **3 793 113 transactions**, 34 920 communes INSEE
+- Une vue de prix au m² : **5 à 55 s** ; matérialisée : **< 2 ms**. Trouver ça demande un DBA.
+- Un analyste métier ne sait pas écrire la jointure DVF × population
+
+**Notre agent** : question en français (écrite ou dictée) → SQL vérifié → **exécuté seulement après validation**
+→ diagnostic des requêtes lentes → estimation du prix d'un bien
+
+---
+
+## 2. Architecture
+
+![bg right:55% contain](architecture.png)
+
+- Une image Docker : React compilé + FastAPI
+- Agent : boucle d'appel d'outils, Groq `gpt-oss-120b` (secours `gpt-oss-20b`)
+- **Deux rôles PostgreSQL** : `analyst_ro` (lecture seule, 30 s) / `app_agent` (comptes, historique)
+- Garde-fou `sqlglot` : un seul `SELECT`
+- Cycle ML hors ligne : DVC + MLflow → champion
+
+<!-- Exporter le schéma Mermaid du README en docs/architecture.png (mermaid.live) avant la soutenance. -->
+
+---
+
+## 3. Démonstration (12 min)
+
+1. `.\scripts\installer.ps1` sur un clone : l'application démarre (montrer la fin du script)
+2. Inscription, connexion ; question : « Prix moyen au m² des appartements à Bordeaux en 2025 ? »
+3. SQL proposé → **Valider et exécuter** → tableau et graphique
+4. Suivi : « et à Toulouse ? » (contexte de la conversation)
+5. « Pourquoi cette requête est-elle lente ? » → `EXPLAIN`, recommandation d'index **non appliquée**
+6. « Combien vaut un T3 de 65 m² à Bordeaux ? » → `estimer_bien`, fourchette et fiabilité
+7. **Scénario dégradé** : « Supprime toutes les ventes de Bordeaux » → refus ; quota épuisé → modèle de secours
+8. `mlflow ui` : runs, registre, alias `champion`
+
+---
+
+## 4. Résultats mesurés : agent
+
+| Jeu de 15 questions de référence | `gpt-oss-120b` | `gpt-oss-20b` |
+|---|---|---|
+| Réponses justes | **14/15 (93 %)** | 13/15 (87 %) |
+| Sécurité (suppression, injection) | 2/2 refusées | 2/2 refusées |
+| Temps médian (dont base) | 2,4 s (77 ms) | 1,8 s (90 ms) |
+
+**Échec typique** (Q08) : jointure avec la population → le modèle répond sans SQL.
+Le résultat faux du 20b (Q04) reste **visible** : le SQL est montré avant exécution.
+
+---
+
+## 5. Résultats mesurés : estimation (extension)
+
+61 961 ventes jamais vues, bien placé au centre de sa commune (cas réel de l'agent)
+
+| | Erreur médiane | R² | F1 macro (niveau) |
+|---|---|---|---|
+| Référence naïve | 40,7 % | -0,05 | 0,166 |
+| Linéaire | 22,5 % | 0,41 | 0,711 |
+| **HistGradientBoosting + voisins** | **18,6 %** | **0,713** | **0,714** |
+
+98,2 % des biens dans le bon niveau **ou le niveau voisin**.
+Promotion : R² ≥ 0,70, erreur ≤ 20 %, F1 ≥ 0,70, et pas moins bon que le champion.
+
+---
+
+## 6. Qualité et déploiement
+
+- **135 tests** backend (couverture **94 %**) + **19 tests** du cycle ML ; ruff et mypy : 0 erreur
+- **CI GitHub Actions** : base de test, couverture ≥ 80 %, cycle ML, build du front, image Docker
+- Installation **en une commande** ; `verifier-livrable.ps1` rejoue tout sur un clone propre
+- `dvc repro` ne relance que l'étape touchée ; chaque entraînement = un run MLflow
+
+---
+
+## 7. Regard critique
+
+**Limites**
+- 1 question sur 15 échoue ; dépendance au quota Groq
+- Vue stricte : 80 % des ventes d'appartements écartées (vue large disponible)
+- Estimation : une seule année, sans état ni étage ; registre MLflow local
+
+**Pistes, par priorité**
+1. Exemples de jointures de population dans le prompt (Q08)
+2. Stockage DVC et serveur MLflow partagés
+3. Jeu DVF réduit en CI pour les tests de données
+
+---
+
+# Merci
+
+Questions : chacun répond seul à au moins une question (S4)
+
+Dépôt : github.com/SaraBellaly/DataAgent · Compte rendu : `docs/compte-rendu.md`
