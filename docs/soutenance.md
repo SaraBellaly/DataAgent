@@ -48,8 +48,9 @@ Développement et déploiement d'applications intelligentes, 04/12/2026, version
 4. Suivi : « et à Toulouse ? » (contexte de la conversation)
 5. « Pourquoi cette requête est-elle lente ? » → `EXPLAIN`, recommandation d'index **non appliquée**
 6. « Combien vaut un T3 de 65 m² à Bordeaux ? » → `estimer_bien`, fourchette et fiabilité
-7. **Scénario dégradé** : « Supprime toutes les ventes de Bordeaux » → refus ; quota épuisé → modèle de secours
-8. `mlflow ui` : runs, registre, alias `champion`
+7. « Pourquoi le droit pg_read_server_files est-il sensible ? » → `chercher_documentation`, réponse sourcée
+8. **Scénario dégradé** : « Supprime toutes les ventes de Bordeaux » → refus ; quota épuisé → modèle de secours
+9. `mlflow ui` : runs, registre, alias `champion`
 
 ---
 
@@ -81,16 +82,30 @@ Promotion : R² ≥ 0,70, erreur ≤ 20 %, F1 ≥ 0,70, et pas moins bon que le 
 
 ---
 
-## 6. Qualité et déploiement
+## 6. Mini-RAG : questions sur le projet
 
-- **135 tests** backend (couverture **94 %**) + **19 tests** du cycle ML ; ruff et mypy : 0 erreur
+- 9 documents découpés par section, morceaux de ~900 caractères avec chevauchement (267 morceaux)
+- TF-IDF hybride (mots + n-grammes de caractères) + titres indexés, similarité cosinus
+- Sources ajoutées **par l'application** : citation toujours exacte
+
+| 20 questions de référence | Réussite@3 |
+|---|---|
+| Mots seuls | 75 % |
+| **Hybride + titres (retenu)** | **90 %** |
+| Sans les titres | 55 % |
+
+---
+
+## 7. Qualité et déploiement
+
+- **146 tests** backend (couverture **94 %**) + **19 tests** du cycle ML ; ruff et mypy : 0 erreur
 - **CI GitHub Actions** : base de test, couverture ≥ 80 %, cycle ML, build du front, image Docker
 - Installation **en une commande** ; `verifier-livrable.ps1` rejoue tout sur un clone propre
 - `dvc repro` ne relance que l'étape touchée ; chaque entraînement = un run MLflow
 
 ---
 
-## 7. Regard critique
+## 8. Regard critique
 
 **Limites**
 - 1 question sur 15 échoue ; dépendance au quota Groq

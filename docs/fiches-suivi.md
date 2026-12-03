@@ -73,6 +73,7 @@ alias `champion`) ; couverture 94 % ; compte rendu.
 | 03/12 | `ci/qualite` | Douaa | ruff, mypy, couverture, CI, chemin des modèles dans l'image |
 | 03/12 | `mlops/dvc-mlflow` | Douaa | DVC, MLflow, promotion, MLproject, tests du cycle ML |
 | 03/12 | `docs/livrables` | Douaa | Installation en une commande, vérification du livrable, compte rendu, fiches |
+| 03/12 | `feat/mini-rag` | Douaa | Mini-RAG sur la documentation, évaluation de la recherche |
 | [à compléter] | revues des pull requests | Sara | [à compléter : relecture et validation de chaque PR] |
 
 | Membre | Contribution | Temps passé |

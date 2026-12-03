@@ -16,7 +16,8 @@ la vue des prix au m² prenait de 5 à 55 s ; sa version matérialisée répond 
 2. collecte les requêtes les plus coûteuses (`pg_stat_statements`), lit leurs plans `EXPLAIN` et propose
    des index ou réécritures, jamais appliqués ;
 3. conserve l'historique de chaque utilisateur, cloisonné, organisé en conversations ;
-4. *(extension)* estime le prix d'un bien et son niveau de prix au m² avec deux modèles entraînés.
+4. *(extension)* estime le prix d'un bien et son niveau de prix au m² avec deux modèles entraînés ;
+5. *(extension)* répond aux questions sur le projet à partir de sa documentation (mini-RAG), avec ses sources.
 
 **Parcours d'une requête.** Le navigateur envoie la question avec le cookie de session (`HttpOnly`,
 `SameSite=Strict`). FastAPI identifie l'utilisateur côté serveur, puis l'orchestrateur envoie au modèle
@@ -33,6 +34,7 @@ est dans le README (section Architecture).
 | Écart | Raison |
 |---|---|
 | Ajout de l'estimation par apprentissage automatique (la fiche excluait les « modèles de prévision ») | Proposé comme extension (bonus) : il s'agit d'une estimation statistique sur 2025, pas d'une prévision dans le temps. L'outil est isolé (`estimer_bien`) et désactivable sans toucher au MVP. À faire valider par l'enseignant. |
+| Ajout d'un mini-RAG sur la documentation (la fiche indiquait « pas de base vectorielle ») | Extension annoncée au cours (TP7). Aucune base vectorielle ajoutée : index TF-IDF en mémoire sur 9 documents du projet. À faire valider. |
 | Conversations (plusieurs fils) en plus de l'historique simple | Le contexte envoyé au modèle se limite à la conversation en cours : moins de tokens, pas de mélange de sujets. |
 | CI/CD et hébergement « à valider » dans la fiche | CI GitHub Actions en place ; hébergement local (`127.0.0.1`), installation en une commande. |
 
@@ -48,6 +50,7 @@ est dans le README (section Architecture).
 | Vue matérialisée | Index seuls sur la vue | L'agrégat sur 3,8 M lignes reste lent même indexé : 5-55 s contre moins de 2 ms. |
 | HistGradientBoosting + variable « prix des ventes voisines » | Ridge (linéaire), régression logistique | Erreur médiane 17,1 % contre 22,5 % (Ridge) ; F1 macro 0,733 contre 0,711. |
 | Cycle MLOps : DVC (données, pipeline) + MLflow (essais, registre) | Script d'entraînement seul | Rejouable (`dvc repro`), traçable (un run par essai), promotion contrôlée par des seuils. |
+| Mini-RAG : TF-IDF hybride (mots + n-grammes de caractères), en mémoire | Embeddings neuronaux + pgvector | Corpus de 170 Ko ; aucune dépendance ni modèle à télécharger, image et base inchangées. Mesuré : 90 % de réussite@3 contre 75 % (mots seuls). Limite : pas de synonymes. |
 | L'agent lit les fichiers du champion exportés par `promote` | Charger `models:/…@champion` dans l'API | Pas de MLflow ni de serveur de suivi dans l'image Docker ; `ml/predict.py` charge, lui, par alias. |
 
 ## 3. Résultats mesurés
@@ -94,17 +97,37 @@ sa commune, comme dans l'agent.
 concernent vraisemblablement des biens atypiques : l'état, la vue ou l'étage ne figurent pas dans DVF. Le passage des coordonnées exactes au centre de
 la commune coûte 1,5 point d'erreur médiane : c'est le prix de l'absence d'adresse dans la question.
 
-### 3.3 Progression entre L2 (MVP mesuré) et L3 (version livrée)
+### 3.3 Mini-RAG : recherche dans la documentation (extension)
+
+20 questions sur le projet, chacune avec les sections qui y répondent (`evaluation/rag_questions.py`).
+
+| Représentation (morceaux de 900 caractères) | Réussite@1 | Réussite@3 | MRR@5 |
+|---|---|---|---|
+| Mots | 45 % | 75 % | 0,58 |
+| Mots sans mots vides | 55 % | 85 % | 0,68 |
+| N-grammes de caractères | 50 % | 80 % | 0,64 |
+| **Hybride (retenu)** | 50 % | **90 %** | 0,69 |
+| Hybride sans les titres indexés | 30 % | 55 % | 0,44 |
+
+Indexer le chemin de titres de chaque morceau est le facteur le plus important (+35 points). **Erreur typique** :
+« Pourquoi l'agent ne peut-il pas supprimer des données ? » ne retrouve pas `docs/securite.md` : les mots
+« base » et « données » sont partout ; le modèle répond juste à partir d'autres passages, mais la source citée
+n'est pas la meilleure. Retirer le titre du document de l'index améliore le premier rang (60 %) mais dégrade
+la réussite@3 (85 %) : non retenu. **Biais** : configuration choisie sur ces mêmes 20 questions. Avec le vrai
+modèle (`gpt-oss-120b`), l'agent appelle l'outil et répond sans SQL sur les deux questions testées.
+
+### 3.4 Progression entre L2 (MVP mesuré) et L3 (version livrée)
 
 | Indicateur | L2 (21/11) | L3 (04/12) |
 |---|---|---|
-| Tests automatiques | 131 (backend) | 135 backend + 19 cycle ML ; 98 rejoués en CI sur base vide |
+| Tests automatiques | 131 (backend) | 146 backend + 19 cycle ML ; 109 rejoués en CI sur base vide |
 | Couverture mesurée | non mesurée | **94 %** (`backend/app`) |
 | Analyse statique | aucune | ruff et mypy : 0 erreur |
 | CI | aucune | GitHub Actions : 4 jobs (backend, ML, interface, image Docker) |
 | Installation | ~10 étapes manuelles (INSTALL.md) | **une commande** (`scripts/installer.ps1`), 50 s si les données sont déjà là |
 | Estimation (R² / F1, centre de commune) | absente | 0,713 / 0,714 |
 | Reproductibilité ML | script unique | `dvc repro` + runs MLflow + promotion par seuils |
+| Questions sur le projet | non gérées | mini-RAG, 90 % de réussite@3 |
 | Défaut corrigé | - | modèles introuvables dans l'image Docker (chemin `/ml/models`) |
 
 ## 4. Limites et regard critique
@@ -126,7 +149,9 @@ la commune coûte 1,5 point d'erreur médiane : c'est le prix de l'absence d'adr
 2. *Haute* : stockage DVC et serveur MLflow partagés entre les membres.
 3. *Moyenne* : jeu DVF réduit (une commune) chargé en CI pour exécuter aussi les tests `donnees`.
 4. *Moyenne* : activer la vue large et comparer la couverture et la précision des réponses.
-5. *Basse* : ajouter les années 2020-2024 pour estimer et expliquer des évolutions de prix.
+5. *Moyenne* : mini-RAG par embeddings multilingues (ou recherche hybride) pour gérer les synonymes ;
+   comparer sur le même jeu de 20 questions.
+6. *Basse* : ajouter les années 2020-2024 pour estimer et expliquer des évolutions de prix.
 
 ## 5. Sources
 

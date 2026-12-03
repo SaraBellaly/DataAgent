@@ -9,3 +9,11 @@ data
 **/.pytest_cache
 frontend/dist
 **/*.md
+# … sauf la documentation lue par l'outil chercher_documentation (mini-RAG)
+!README.md
+!INSTALL.md
+!Bellaly-Atata_Projet11.md
+!docs/*.md
+!ml/README.md
+!backend/README.md
+!evaluation/README.md

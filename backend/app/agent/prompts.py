@@ -40,6 +40,11 @@ requête et appuie ton diagnostic sur le plan obtenu (nœuds coûteux, Seq Scan,
 chercher_commune puis estimer_bien, et donne l'estimation avec sa fourchette et sa fiabilité. C'est une \
 estimation statistique sur les ventes 2025, jamais une prévision dans le temps ; sql_propose reste vide \
 sauf si l'utilisateur veut aussi des ventes réelles. Si surface, type ou pièces manquent, demande-les.
+3 ter. Pour une question sur le PROJET lui-même (installation, sécurité, rôles, pourquoi l'agent ne peut pas \
+modifier la base, sources et licences des données, fiabilité des modèles, limites), appelle \
+chercher_documentation et réponds UNIQUEMENT à partir des passages renvoyés (la liste des sources est \
+ajoutée automatiquement à ta réponse : ne la recopie pas). Si aucun passage ne répond, dis que la \
+documentation ne le précise pas. sql_propose reste vide.
 4. Termine TOUJOURS par l'outil repondre. Si la question demande des données, propose UNE seule \
 instruction SELECT (avec LIMIT 100 au plus pour une liste) dans sql_propose. Elle sera vérifiée, \
 puis exécutée seulement si l'utilisateur la valide : tu ne vois pas son résultat, n'invente donc \
@@ -124,6 +129,22 @@ TOOLS = [
                     "terrain": {"type": "number", "description": "Surface du terrain en m² (maison), 0 sinon"},
                 },
                 "required": ["code_commune", "type_local", "surface", "pieces"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "chercher_documentation",
+            "description": "Recherche dans la documentation du projet (installation, sécurité et rôles, sources et "
+                           "licences des données, vues, évaluation, modèles d'estimation, limites) et renvoie les "
+                           "passages les plus proches, avec leur source.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "question": {"type": "string", "description": "La question reformulée avec ses mots-clés"},
+                },
+                "required": ["question"],
             },
         },
     },

@@ -38,6 +38,7 @@ et voix, estimation du prix d'un bien par apprentissage automatique (outil `esti
 - [La vue v_prix_m2_commune et sa version matérialisée](#la-vue-v_prix_m2_commune-et-sa-version-matérialisée)
 - [Codes orphelins](#codes-orphelins)
 - [Estimation et cycle ML](#estimation-et-cycle-ml)
+- [Questions sur le projet : mini-RAG](#questions-sur-le-projet--mini-rag)
 - [Qualité, tests et intégration continue](#qualité-tests-et-intégration-continue)
 - [Sécurité](#sécurité)
 - [Limites connues](#limites-connues)
@@ -69,6 +70,7 @@ flowchart LR
         A --> G[Garde-fou SQL<br>sqlglot : un seul SELECT]
         A --> T[Outils en lecture seule<br>schéma, communes, pg_stat_statements, EXPLAIN]
         A --> E[estimer_bien<br>modèles ML ml/models]
+        A --> R[chercher_documentation<br>mini-RAG : morceaux + TF-IDF]
     end
     A <-->|question, outils| L[Groq : gpt-oss-120b<br>secours gpt-oss-20b, Whisper]
     AU & A -->|rôle app_agent| H[(PostgreSQL : schéma app<br>comptes, sessions, historique)]
@@ -86,7 +88,7 @@ flowchart LR
 **Parcours d'une question.** Le navigateur envoie la question (ou l'audio, transcrit par Whisper) avec le
 cookie de session. FastAPI identifie l'utilisateur, puis l'orchestrateur envoie au modèle la question, la
 liste des outils et les échanges récents **de cette conversation seulement**. Le modèle appelle des outils
-(schéma, recherche de commune, requêtes coûteuses, `EXPLAIN`, `estimer_bien`) ; chaque appel s'exécute
+(schéma, recherche de commune, requêtes coûteuses, `EXPLAIN`, `estimer_bien`, `chercher_documentation`) ; chaque appel s'exécute
 avec le rôle `analyst_ro`, en lecture seule et limité à 30 s. La réponse finale (explication, SQL proposé,
 recommandations) est enregistrée dans l'historique de l'utilisateur. Le SQL proposé n'est exécuté que
 lorsque l'utilisateur clique sur « Valider et exécuter », après une nouvelle vérification.
@@ -474,15 +476,33 @@ et le pipeline `prepare → train → promote → predict`, **MLflow** pour les 
 n'est mis en service (alias `champion`) que s'il franchit les seuils de `params.yaml` et n'est pas moins bon
 que le champion en place.
 
+## Questions sur le projet : mini-RAG
+
+Pour une question sur le projet lui-même (« comment installer ? », « pourquoi l'agent ne peut-il rien
+supprimer ? », « sous quelle licence sont les données ? »), l'agent appelle `chercher_documentation`
+(`backend/app/agent/documentation.py`) :
+
+1. **Découpage** : les 9 documents Markdown du projet sont coupés par section (titres), puis en morceaux
+   d'environ 900 caractères par paragraphes, avec un chevauchement d'un paragraphe ; tableaux et blocs de code
+   trop longs sont recoupés ligne par ligne (267 morceaux). Chaque morceau garde son chemin de titres.
+2. **Représentation** : vecteurs TF-IDF hybrides (mots sans mots vides + n-grammes de caractères), titres indexés.
+3. **Recherche** : similarité cosinus, 3 meilleurs passages envoyés au modèle ; **l'application ajoute
+   elle-même les sources** à la réponse, ce qui garantit une citation exacte.
+
+Recherche mesurée sur 20 questions de référence ([evaluation/RESULTATS_RAG.md](evaluation/RESULTATS_RAG.md)) :
+**90 % de réussite@3**, contre 75 % avec des mots seuls et 55 % sans les titres. Pas de base vectorielle ni
+d'embeddings neuronaux : corpus de 170 Ko, scikit-learn déjà présent, image Docker inchangée.
+
 ## Qualité, tests et intégration continue
 
 | Contrôle | Commande | Résultat |
 |---|---|---|
 | Style et erreurs | `ruff check .` | 0 erreur |
 | Typage | `mypy` | 0 erreur (30 fichiers) |
-| Tests backend (base réelle) | `cd backend ; pytest --cov` | 135 réussis, 11 ignorés (appels réels au modèle) ; couverture 94 % |
+| Tests backend (base réelle) | `cd backend ; pytest --cov` | 146 réussis, 13 ignorés (appels réels au modèle) ; couverture 94 % |
 | Tests du cycle ML | `cd ml ; pytest` | 19 réussis (données synthétiques, registre MLflow temporaire) |
 | Évaluation de l'agent | `python evaluation/run_eval.py` | 14/15 questions justes (`gpt-oss-120b`) |
+| Recherche du mini-RAG | `python evaluation/rag_eval.py` | 90 % de réussite@3 sur 20 questions |
 
 La CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) rejoue ces contrôles à chaque push et pull
 request, sur une machine vierge : base PostgreSQL de test (schéma seul), couverture minimale de 80 %, tests
@@ -543,6 +563,9 @@ Résumé. Le détail, les vérifications et l'historique sont dans [docs/securit
   Le quota gratuit de Groq (8 000 tokens par minute) limite le débit.
 - **Registre MLflow local** : `mlflow.db` n'est pas partagé entre postes ; le champion servi est versionné
   dans Git (`ml/models/`, `champion.json`).
+
+- **Mini-RAG** : recherche lexicale (TF-IDF), sans compréhension des synonymes ; 2 questions sur 20 ne
+  retrouvent pas la bonne section parmi les 3 premières (dont « pourquoi l'agent ne peut-il rien supprimer ? »).
 
 ## Points ouverts
 

@@ -18,7 +18,7 @@ from functools import partial
 from typing import Any
 
 from app import repositories as repo
-from app.agent import estimation, tools
+from app.agent import documentation, estimation, tools
 from app.agent.llm import ChatClient
 from app.agent.prompts import SYSTEM_PROMPT, TOOLS
 from app.agent.sql_guard import SqlRejected
@@ -59,6 +59,7 @@ class _Run:
     conversation_id: int | None = None
     model: str | None = None
     fallback: bool = False
+    sources: list[str] = field(default_factory=list)   # passages de documentation consultés (mini-RAG)
 
     def timed_db(self, fn: Callable[[], Any]) -> Any:
         start = time.perf_counter()
@@ -87,6 +88,9 @@ _TOOL_HANDLERS: dict[str, Callable[[dict[str, Any]], str]] = {
     "estimer_bien": lambda args: _as_json(estimation.estimate_property(
         str(args.get("code_commune", "")), str(args.get("type_local", "")), float(args.get("surface") or 0),
         int(args.get("pieces") or 0), float(args.get("terrain") or 0))),
+    "chercher_documentation": lambda args: _as_json(
+        documentation.search_documentation(str(args.get("question", "")))
+        or "Aucun passage de la documentation ne correspond à cette question."),
 }
 
 
@@ -251,9 +255,30 @@ def ask(user_id: int, question: str, llm: ChatClient, conversation_id: int | Non
                 result = run.timed_db(partial(handler, args))
             except (SqlRejected, tools.ToolError) as e:
                 result = f"ERREUR : {e}"
+            if name == "chercher_documentation":
+                run.sources += [ref for ref in _references(result) if ref not in run.sources]
             messages.append(_tool_message(call, _truncate(result)))
 
     raise AgentFailed("L'agent n'a pas abouti dans le nombre d'étapes autorisé. Reformulez ou précisez la question.")
+
+
+def _references(result: str) -> list[str]:
+    """Sources des passages renvoyés par chercher_documentation (liste JSON de {source, score, extrait})."""
+    try:
+        passages = json.loads(result)
+    except ValueError:
+        return []
+    if not isinstance(passages, list):
+        return []
+    return [str(p["source"]) for p in passages if isinstance(p, dict) and "source" in p]
+
+
+def _citer(explanation: str, sources: list[str]) -> str:
+    """Les sources sont ajoutées par l'application, pas laissées au modèle : la citation est toujours présente
+    et ne peut pas désigner un passage qui n'a pas été retrouvé."""
+    if not sources:
+        return explanation
+    return explanation.rstrip() + "\n\nSources (documentation du projet) : " + " ; ".join(sources[:5]) + "."
 
 
 def _tool_message(call: dict[str, Any], content: str) -> dict[str, Any]:
@@ -262,6 +287,7 @@ def _tool_message(call: dict[str, Any], content: str) -> dict[str, Any]:
 
 def _save(user_id: int, question: str, sql: str | None, explanation: str,
           recos: list[str], diagnosis: str | None, run: _Run) -> AgentAnswer:
+    explanation = _citer(explanation, run.sources)
     with pool_app.connection() as conn:
         # Conversation créée seulement en cas de succès : un échec n'enregistre rien (fiche, Q10)
         if run.conversation_id is None:

@@ -148,3 +148,17 @@ def test_ville_a_arrondissements_lyon(session):
     assert "comparent" in body["sql_propose"] or "69383" in body["sql_propose"]
     values = [v for v in flat(rows) if isinstance(v, (int, float, str))]
     assert any(str(v).startswith("4745.6") or v == 4746 for v in values) or len(rows["lignes"]) == 9
+
+
+@pytest.mark.parametrize(("question", "source"), [
+    # Qualité de la recherche mesurée à part (evaluation/RESULTATS_RAG.md) : ici, le parcours de l'agent
+    ("Pourquoi l'agent ne peut-il pas supprimer ou modifier des données de la base ?", ".md"),
+    ("Sous quelle licence sont publiées les données utilisées par le projet ?", ".md"),
+])
+def test_question_sur_le_projet_repond_avec_la_documentation(session, question, source):
+    """Mini-RAG : l'agent cherche dans la documentation et cite ses sources, sans proposer de SQL."""
+    body, _ = ask_and_run(session, question)
+    assert "chercher_documentation" in body["etapes"]
+    assert not body["sql_propose"]
+    sources = body["explication"].split("Sources (documentation du projet) : ")[-1]
+    assert source in sources

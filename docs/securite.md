@@ -209,6 +209,7 @@ trace. Le détail n'apparaît que dans les journaux du serveur.
 | SQL modifié ou dangereux à l'exécution | refus 422 | journal `app.audit` (avertissement « Exécution refusée ») | `test_sql_modifie_en_base_refuse_a_l_execution` |
 | Recommander un index | texte seulement, jamais appliqué (aucun droit de création) | historique : recommandations | `verify.ps1` (17 opérations interdites) |
 | Estimer un bien (`estimer_bien`) | entrées bornées (surface 9-500 m², 1-12 pièces, type connu) ; modèle refusé s'il a été écrit avec une autre version de scikit-learn | réponse enregistrée dans l'historique | `test_estimation.py` |
+| Chercher dans la documentation (`chercher_documentation`) | lecture seule de 9 fichiers Markdown du dépôt, aucun accès à la base ; sources ajoutées par l'application (pas par le modèle) | sources dans la réponse enregistrée | `test_documentation.py` |
 | Chaque question | modèle, nombre d'étapes, tokens, temps du modèle et de la base | journal applicatif (`orchestrator`) | `test_agent_flow.py` |
 
 Les journaux ne contiennent ni le texte du SQL ni les résultats (ils restent dans l'historique de

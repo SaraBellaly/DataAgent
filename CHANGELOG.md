@@ -21,6 +21,9 @@ Version remise pour l'évaluation (L3 : version déployée, évaluée, soutenue)
 - **Installation en une commande** : `scripts/installer.ps1` (configuration, téléchargement des données, base,
   chargement, application).
 - Journalisation côté serveur des exécutions validées et des requêtes refusées.
+- **Mini-RAG sur la documentation** : outil `chercher_documentation` (découpage par sections avec
+  chevauchement, TF-IDF hybride, similarité cosinus, sources ajoutées par l'application) ; recherche évaluée sur
+  20 questions : 90 % de réussite@3 (`evaluation/RESULTATS_RAG.md`).
 - Compte rendu, fiches de suivi et schéma d'architecture à jour (`docs/`).
 
 ### Corrigé
