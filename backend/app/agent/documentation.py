@@ -16,7 +16,6 @@ passages retrouvés, cités avec leur source ; le modèle n'invente pas la docum
    sont renvoyés au modèle, avec leur source.
 L'index est construit une fois, en mémoire (environ 250 morceaux), au premier appel.
 """
-import os
 import re
 from dataclasses import dataclass
 from functools import lru_cache
@@ -26,8 +25,10 @@ from typing import Any
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import linear_kernel
 
-# Racine des documents : le dépôt, ou DOCS_DIR (image Docker : /app/documentation)
-RACINE = Path(os.environ.get("DOCS_DIR") or Path(__file__).resolve().parents[3])
+from app.ressources import dossier_documentation
+
+# Racine des documents : DOCS_DIR (image Docker), paquet installé, ou dépôt (cf. app/ressources.py)
+RACINE = dossier_documentation()
 DOCUMENTS = [
     "README.md", "INSTALL.md", "docs/securite.md", "docs/sources.md", "docs/compte-rendu.md",
     "ml/README.md", "backend/README.md", "evaluation/README.md", "Bellaly-Atata_Projet11.md",

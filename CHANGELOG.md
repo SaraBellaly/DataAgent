@@ -15,7 +15,7 @@ Version remise pour l'évaluation (L3 : version déployée, évaluée, soutenue)
 - **Cycle MLOps** : pipeline DVC `prepare → train → promote → predict` (`dvc.yaml`, `params.yaml`,
   `dvc.lock`), données brutes suivies par DVC, essais journalisés dans MLflow, registre de modèles avec alias
   `champion` et règles de promotion (seuils et comparaison au champion), MLflow Projects (`MLproject`).
-- **Qualité** : ruff, mypy, couverture mesurée (94 % sur `backend/app`), configuration dans `pyproject.toml`.
+- **Qualité** : ruff, mypy, couverture mesurée (93 % sur `backend/app`), configuration dans `pyproject.toml`.
 - **Intégration continue** (GitHub Actions) : ruff, mypy, pytest sur une base PostgreSQL de test avec
   couverture minimale de 80 %, tests du cycle ML, lint et build de l'interface, construction de l'image Docker.
 - **Installation en une commande** : `scripts/installer.ps1` (configuration, téléchargement des données, base,
@@ -32,6 +32,9 @@ Version remise pour l'évaluation (L3 : version déployée, évaluée, soutenue)
 - **Classifieur des questions** (3e modèle entraîné) : 8 catégories, TF-IDF mots + caractères et régression
   logistique ; refus des demandes dangereuses avant l'appel au modèle de langage ; F1 macro 0,87 (test interne),
   exactitude 0,943 sur un jeu externe, aucune question légitime bloquée ; étape DVC, run MLflow, alias champion.
+- **Paquet Python installable** (`pyproject.toml`, roue `dataagent-1.0.0`) : modèles et documentation embarqués,
+  commandes `dataagent` (classer, estimer, documentation, hors ligne) et `dataagent-serveur` ; vérifié hors des
+  sources par `scripts/construire_paquet.py` (18 contrôles) et par la CI.
 - Compte rendu, fiches de suivi et schéma d'architecture à jour (`docs/`).
 
 ### Corrigé

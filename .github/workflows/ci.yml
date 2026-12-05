@@ -69,6 +69,24 @@ jobs:
       - name: Pipeline DVC valide (dvc.yaml lisible, graphe des étapes sans cycle)
         run: dvc dag
 
+  paquet:
+    name: Paquet installable (roue, installation hors des sources)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install build -r backend/requirements.txt
+      - name: Construire la roue, l'installer dans un environnement neuf et tester les commandes
+        run: python scripts/construire_paquet.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paquet-dataagent
+          path: dist/
+
   frontend:
     name: Interface (lint, tests du client, build)
     runs-on: ubuntu-latest

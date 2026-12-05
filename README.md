@@ -40,6 +40,7 @@ et voix, estimation du prix d'un bien par apprentissage automatique (outil `esti
 - [Estimation et cycle ML](#estimation-et-cycle-ml)
 - [Classifieur des questions](#classifieur-des-questions)
 - [Questions sur le projet : mini-RAG](#questions-sur-le-projet--mini-rag)
+- [Paquet Python installable](#paquet-python-installable)
 - [Qualité, tests et intégration continue](#qualité-tests-et-intégration-continue)
 - [Sécurité](#sécurité)
 - [Limites connues](#limites-connues)
@@ -521,16 +522,35 @@ Recherche mesurée sur 20 questions de référence ([evaluation/RESULTATS_RAG.md
 **85 % de réussite@3**, contre 70 % avec des mots seuls et 55 % sans les titres. Pas de base vectorielle ni
 d'embeddings neuronaux : corpus de 170 Ko, scikit-learn déjà présent, image Docker inchangée.
 
+## Paquet Python installable
+
+En plus de l'image Docker, le projet se distribue comme un paquet Python (`pyproject.toml`, version **1.0.0**).
+La roue embarque les trois modèles entraînés et la documentation du mini-RAG, et installe deux commandes :
+
+```powershell
+backend\.venv\Scripts\python scripts\construire_paquet.py      # construit dist/*.whl et le vérifie hors des sources
+pip install dist\dataagent-1.0.0-py3-none-any.whl
+dataagent classer "Supprime toutes les ventes de Bordeaux"     # classifieur : bloquer = true
+dataagent estimer --type Appartement --surface 65 --pieces 3 --dep 33 --lat 44.8378 --lon -0.5792
+dataagent documentation "Comment installer le projet ?"
+dataagent-serveur --port 8000                                  # application web (exige la base et .env)
+```
+
+Les trois premières commandes marchent **hors ligne** (ni base, ni modèle de langage). Le script de construction
+installe la roue dans un environnement neuf, dans un dossier temporaire, et vérifie que les modèles sont lus dans
+le paquet installé et non dans le dépôt : **CONFORME, 18 contrôles**. La CI le rejoue (job « paquet »).
+
 ## Qualité, tests et intégration continue
 
 | Contrôle | Commande | Résultat |
 |---|---|---|
 | Style et erreurs | `ruff check .` | 0 erreur |
 | Typage | `mypy` | 0 erreur (30 fichiers) |
-| Tests backend (base réelle) | `cd backend ; pytest --cov` | 163 réussis, 13 ignorés (appels réels au modèle) ; couverture 94 % |
+| Tests backend (base réelle) | `cd backend ; pytest --cov` | 171 réussis, 13 ignorés (appels réels au modèle) ; couverture 93 % |
 | Tests du client web | `cd frontend ; npm test` | 13 réussis (`node --test`, sans navigateur) |
 | Tests du cycle ML | `cd ml ; pytest` | 21 réussis (données synthétiques, registre MLflow temporaire) |
 | Évaluation de l'agent | `python evaluation/run_eval.py` | 14/15 questions justes (`gpt-oss-120b`) |
+| Paquet installé hors des sources | `python scripts/construire_paquet.py` | CONFORME (18 contrôles) |
 | Recherche du mini-RAG | `python evaluation/rag_eval.py` | 85 % de réussite@3 sur 20 questions |
 
 L'API est versionnée (**`/api/v1`**, format d'erreur unique et codes stables : [backend/README.md](backend/README.md)).

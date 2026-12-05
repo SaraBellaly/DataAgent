@@ -65,7 +65,7 @@ résultats en graphique et la voix.
 
 **Livrable démontré** : clone sur machine vierge puis `scripts/installer.ps1` (une commande) ; image Docker
 unique ; CI GitHub Actions au vert ; estimation par apprentissage automatique avec cycle MLOps (DVC, MLflow,
-alias `champion`) ; couverture 94 % ; compte rendu.
+alias `champion`) ; couverture 93 % ; compte rendu.
 
 | Date | Branche / pull request | Auteur | Contenu |
 |---|---|---|---|
@@ -76,6 +76,7 @@ alias `champion`) ; couverture 94 % ; compte rendu.
 | 03/12 | `feat/mini-rag` | Douaa | Mini-RAG sur la documentation, évaluation de la recherche |
 | 05/12 | `feat/cours-complements` | Douaa | API `/api/v1` et codes d'erreur, tests du client web, abstention |
 | 05/12 | `feat/classifieur-questions` | Douaa | Classifieur des questions (3e modèle), refus avant le modèle |
+| 05/12 | `feat/paquet` | Douaa | Paquet installable (roue), commande `dataagent`, vérification hors des sources |
 | [à compléter] | revues des pull requests | Sara | [à compléter : relecture et validation de chaque PR] |
 
 | Membre | Contribution | Temps passé |

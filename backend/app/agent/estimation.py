@@ -9,20 +9,19 @@ ventes connues de la commune (latitude et longitude médianes) : l'outil donne u
 commune, pas une expertise d'une adresse. Lecture seule, comme les autres outils.
 """
 import json
-import os
 import warnings
 from functools import lru_cache
-from pathlib import Path
 from typing import Any
 
 import joblib
 import pandas as pd
 
-from app.agent.tools import ToolError, _read_only
-from app.db.connection import pool_ro
+from app.agent.erreurs import ToolError
+from app.ressources import dossier_modeles
 
-# Dossier des modèles : ml/models du dépôt, ou ML_MODELS_DIR (image Docker : /app/ml/models)
-MODELES = Path(os.environ.get("ML_MODELS_DIR") or Path(__file__).resolve().parents[3] / "ml" / "models")
+# Dossier des modèles : ML_MODELS_DIR (image Docker), paquet installé, ou ml/models du dépôt (app/ressources.py).
+# Ce module n'importe la base qu'au moment de chercher une commune : l'estimation pure (estimer) marche hors ligne.
+MODELES = dossier_modeles()
 TYPES = {"appartement": "Appartement", "maison": "Maison"}
 MOIS_NEUTRE = 6   # milieu de l'année : la date de la future vente n'est pas connue
 BORNES = {"surface": (9, 500), "pieces": (1, 12)}
@@ -58,6 +57,9 @@ def _charger() -> tuple[Any, Any, dict]:
 
 
 def _centre_commune(code: str) -> tuple[str, float, float]:
+    from app.agent.tools import _read_only  # import tardif : seule cette étape a besoin de la base
+    from app.db.connection import pool_ro
+
     with pool_ro.connection() as conn:
         _read_only(conn, 5_000)
         row = conn.execute(
@@ -71,8 +73,7 @@ def _centre_commune(code: str) -> tuple[str, float, float]:
     return row[0], row[1], row[2]
 
 
-def estimate_property(code_commune: str, type_local: str, surface: float, pieces: int,
-                      terrain: float = 0) -> dict[str, Any]:
+def _type_et_bornes(type_local: str, surface: float, pieces: int) -> str:
     type_dvf = TYPES.get(str(type_local).strip().lower())
     if not type_dvf:
         raise ToolError("Type de bien non géré : « Appartement » ou « Maison ».")
@@ -80,8 +81,22 @@ def estimate_property(code_commune: str, type_local: str, surface: float, pieces
         bas, haut = BORNES[nom]
         if not bas <= float(valeur) <= haut:
             raise ToolError(f"{nom} hors de la plage couverte par les modèles ({bas} à {haut}).")
-    regression, classification, metrics = _charger()
+    return type_dvf
+
+
+def estimate_property(code_commune: str, type_local: str, surface: float, pieces: int,
+                      terrain: float = 0) -> dict[str, Any]:
+    """Outil de l'agent : le bien est placé au centre des ventes de sa commune (lu dans la base)."""
+    _type_et_bornes(type_local, surface, pieces)
     dep, lat, lon = _centre_commune(str(code_commune).strip())
+    return estimer(dep, lat, lon, type_local, surface, pieces, terrain)
+
+
+def estimer(dep: str, lat: float, lon: float, type_local: str, surface: float, pieces: int,
+            terrain: float = 0) -> dict[str, Any]:
+    """Estimation à partir d'une position connue, sans base de données (commande `dataagent estimer`)."""
+    type_dvf = _type_et_bornes(type_local, surface, pieces)
+    regression, classification, metrics = _charger()
     bien = pd.DataFrame([{"type_local": type_dvf, "dep": dep, "surface": float(surface), "pieces": int(pieces),
                           "terrain": float(max(terrain or 0, 0)), "lat": lat, "lon": lon,
                           "mois": MOIS_NEUTRE, "lots": 1}])   # date de vente et nombre de lots : inconnus ici

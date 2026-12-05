@@ -21,14 +21,13 @@ import psycopg
 from psycopg import errors
 from psycopg import sql as pgsql
 
+from app.agent.erreurs import ToolError  # réexportée : tools.ToolError reste valable
 from app.agent.sql_guard import CheckedSql, check_select
 from app.db.connection import pool_ro
 
 ROLE_TIMEOUT_MS = 30_000
 
 
-class ToolError(Exception):
-    """Erreur d'outil présentable au modèle et à l'utilisateur (aucun détail interne)."""
 
 
 def _db_error(exc: psycopg.Error) -> ToolError:

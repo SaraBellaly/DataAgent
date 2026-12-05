@@ -55,6 +55,7 @@ est dans le README (section Architecture).
 | Cycle MLOps : DVC (données, pipeline) + MLflow (essais, registre) | Script d'entraînement seul | Rejouable (`dvc repro`), traçable (un run par essai), promotion contrôlée par des seuils. |
 | Mini-RAG : TF-IDF hybride (mots + n-grammes de caractères), en mémoire | Embeddings neuronaux + pgvector | Corpus de 170 Ko ; aucune dépendance ni modèle à télécharger, image et base inchangées. Mesuré : 85 % de réussite@3 contre 70 % (mots seuls). Limite : pas de synonymes. |
 | Classifieur : TF-IDF mots + caractères, régression logistique | Mots seuls ; caractères seuls | F1 macro en validation croisée 0,779 contre 0,773 et 0,775 : écart faible, la combinaison résiste mieux aux fautes de frappe. Seuil de blocage prudent (0,83) plutôt que l'argmax : aucun faux blocage. |
+| Deux modes de distribution : image Docker (application complète) et roue Python (modèles + commandes hors ligne) | Roue seule | L'application exige PostgreSQL : Docker Compose la livre avec sa base ; la roue sert les modèles sans base. Les dépendances de la roue sont celles de l'image (test de concordance). |
 | L'agent lit les fichiers du champion exportés par `promote` | Charger `models:/…@champion` dans l'API | Pas de MLflow ni de serveur de suivi dans l'image Docker ; `ml/predict.py` charge, lui, par alias. |
 
 ## 3. Résultats mesurés
@@ -155,11 +156,11 @@ périmètre : sans conséquence, la catégorie n'est que journalisée. Limite : 
 
 | Indicateur | L2 (21/11) | L3 (04/12) |
 |---|---|---|
-| Tests automatiques | 131 (backend) | 163 backend + 21 cycle ML + 13 client web ; 126 rejoués en CI sur base vide |
-| Couverture mesurée | non mesurée | **94 %** (`backend/app`) |
+| Tests automatiques | 131 (backend) | 171 backend + 21 cycle ML + 13 client web ; 134 rejoués en CI sur base vide |
+| Couverture mesurée | non mesurée | **93 %** (`backend/app`) |
 | Analyse statique | aucune | ruff et mypy : 0 erreur |
 | CI | aucune | GitHub Actions : 4 jobs (backend, ML, interface, image Docker) |
-| Installation | ~10 étapes manuelles (INSTALL.md) | **une commande** (`scripts/installer.ps1`), 50 s si les données sont déjà là |
+| Installation | ~10 étapes manuelles (INSTALL.md) | **une commande** (`scripts/installer.ps1`), 50 s si les données sont déjà là ; paquet `pip install` (roue de 36 Mo) vérifié hors des sources |
 | Estimation (R² / F1, centre de commune) | absente | 0,713 / 0,714 |
 | Reproductibilité ML | script unique | `dvc repro` + runs MLflow + promotion par seuils |
 | Contrat de l'API | routes `/api`, erreurs au format FastAPI | `/api/v1`, 13 codes d'erreur stables |

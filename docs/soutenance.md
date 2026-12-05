@@ -115,10 +115,12 @@ vérification du SQL et le rôle en lecture seule
 
 ## 7. Qualité et déploiement
 
-- **155 tests** backend (couverture **94 %**) + **20 tests** du cycle ML + **13 tests** du client web (`node --test`)
+- **171 tests** backend (couverture **93 %**) + **21 tests** du cycle ML + **13 tests** du client web (`node --test`)
 - API versionnée **`/api/v1`** : format d'erreur unique, 13 codes stables ; ruff et mypy : 0 erreur
 - **CI GitHub Actions** : base de test, couverture ≥ 80 %, cycle ML, build du front, image Docker
 - Installation **en une commande** ; `verifier-livrable.ps1` rejoue tout sur un clone propre
+- **Paquet `pip install`** (roue 1.0.0) : `dataagent classer / estimer / documentation` hors ligne, vérifié hors
+  des sources (18 contrôles)
 - `dvc repro` ne relance que l'étape touchée ; chaque entraînement = un run MLflow
 
 ---

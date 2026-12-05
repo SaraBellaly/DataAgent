@@ -31,3 +31,9 @@ htmlcov/
 mlruns/
 mlartifacts/
 mlflow.db
+
+# Paquet : construction (dist/, build/, *.egg-info) et ressources copiées le temps de la construction
+dist/
+build/
+*.egg-info/
+backend/app/donnees_embarquees/

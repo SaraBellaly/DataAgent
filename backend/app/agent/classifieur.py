@@ -15,7 +15,7 @@ from typing import Any
 
 import joblib
 
-from app.agent.estimation import MODELES
+from app.ressources import dossier_modeles
 
 logger = logging.getLogger(__name__)
 FICHIER = "questions.joblib"
@@ -23,7 +23,7 @@ FICHIER = "questions.joblib"
 
 @lru_cache(maxsize=1)
 def _modele() -> dict[str, Any] | None:
-    chemin = MODELES / FICHIER
+    chemin = dossier_modeles() / FICHIER
     if not chemin.exists():
         logger.warning("Classifieur de questions absent (%s) : désactivé", chemin)
         return None
