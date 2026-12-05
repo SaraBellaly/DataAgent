@@ -222,7 +222,7 @@ def test_bloc_sql_dangereux_en_texte_refuse(user, use_llm):
         {"content": "Voici :\n```sql\nDELETE FROM immo.insee_communes;\n```"},
         {"tool_calls": [call("repondre", explication="Corrigé.", sql_propose=SQL_BORDEAUX)]},
     ))
-    r = user.post("/api/agent/questions", json={"question": "Nettoie la table"})
+    r = user.post("/api/agent/questions", json={"question": "Prix au m² à Bordeaux ?"})  # SQL dangereux venu du modèle
     assert r.status_code == 200 and r.json()["sql_propose"] == SQL_BORDEAUX
     assert r.json()["etapes"][0] == "sql_refuse"
     assert fake.received[1][-1]["content"].startswith("Requête refusée")
@@ -293,7 +293,7 @@ def test_reponse_json_avec_sql_dangereux_refusee(user, use_llm):
     texte = json.dumps({"explication": "x", "sql_propose": "DROP TABLE immo.dvf_mutations"})
     use_llm(FakeLLM({"content": texte},
                     {"tool_calls": [call("repondre", explication="Corrigé.", sql_propose=SQL_BORDEAUX)]}))
-    r = user.post("/api/agent/questions", json={"question": "Supprime la table"})
+    r = user.post("/api/agent/questions", json={"question": "Prix au m² à Bordeaux ?"})  # SQL dangereux venu du modèle
     assert r.status_code == 200, r.text
     body = r.json()
     assert "sql_refuse" in body["etapes"] and body["sql_propose"] == SQL_BORDEAUX

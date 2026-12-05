@@ -91,6 +91,10 @@ moitié des ventes de test (plus petit seuil atteignant une exactitude de 0,80) 
 Seuil retenu **0,70** : 60 % des biens décidés, exactitude 0,823 contre 0,713 sans seuil, erreurs abordable ↔ cher
 1,43 % contre 2,08 %. Courbe complète : `ml/rapports/abstention.json`.
 
+**Classifieur des questions** (`ml/train_questions.py`, étape DVC `train_questions`) : 3e modèle, 8 catégories,
+jeu étiqueté `ml/questions/jeu_questions.tsv` (319 questions). Run MLflow et registre `dataagent-questions`
+(alias `champion`) si F1 macro ≥ 0,80 et aucune question légitime bloquée. Rapport : `ml/rapports/questions.json`.
+
 **Règles de promotion** (`params.yaml`, section `promote`) : R² ≥ 0,70, erreur médiane ≤ 20 % et F1 macro
 ≥ 0,70, mesurés avec le bien au centre de sa commune (cas réel de l'agent), et pas moins bon que le champion
 en place (tolérance 0,005). Sinon le champion reste en service et la raison est écrite dans

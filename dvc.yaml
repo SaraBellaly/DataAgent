@@ -77,6 +77,27 @@ stages:
       - ml/rapports/abstention.json:
           cache: false
 
+  train_questions:
+    # Classifieur des questions de l'agent (TF-IDF + régression logistique), run MLflow et alias champion
+    cmd: python ml/train_questions.py
+    deps:
+      - ml/train_questions.py
+      - ml/config.py
+      - ml/questions/jeu_questions.tsv
+      - evaluation/questions.py
+      - evaluation/rag_questions.py
+    params:
+      - graine
+      - questions
+    outs:
+      - ml/models/questions.joblib:
+          cache: false
+    metrics:
+      - ml/models/questions_metrics.json:
+          cache: false
+      - ml/rapports/questions.json:
+          cache: false
+
   predict:
     # Chargement du champion par son alias (models:/dataagent-prix@champion) et estimation de biens d'exemple
     cmd: python ml/predict.py

@@ -40,3 +40,11 @@ abstention:
   # Plus petit seuil de confiance dont l'exactitude atteint cette cible (moitié de réglage des ventes de test) :
   # sous ce seuil, l'agent répond « niveau indéterminé, à vérifier » au lieu de deviner.
   exactitude_cible: 0.80
+
+questions:
+  # Classifieur des questions (ml/train_questions.py) : TF-IDF + régression logistique, 8 catégories
+  test_size: 0.2
+  cv: 5
+  f1_macro_min: 0.80      # promotion : F1 macro sur le test interne, et aucune question légitime bloquée
+  experience: dataagent-questions
+  modele: dataagent-questions

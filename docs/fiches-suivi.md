@@ -75,6 +75,7 @@ alias `champion`) ; couverture 94 % ; compte rendu.
 | 03/12 | `docs/livrables` | Douaa | Installation en une commande, vérification du livrable, compte rendu, fiches |
 | 03/12 | `feat/mini-rag` | Douaa | Mini-RAG sur la documentation, évaluation de la recherche |
 | 05/12 | `feat/cours-complements` | Douaa | API `/api/v1` et codes d'erreur, tests du client web, abstention |
+| 05/12 | `feat/classifieur-questions` | Douaa | Classifieur des questions (3e modèle), refus avant le modèle |
 | [à compléter] | revues des pull requests | Sara | [à compléter : relecture et validation de chaque PR] |
 
 | Membre | Contribution | Temps passé |

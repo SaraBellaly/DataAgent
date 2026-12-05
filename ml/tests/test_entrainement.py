@@ -49,3 +49,21 @@ def test_courbe_d_abstention():
     assert c[0]["erreurs_opposees_pct"] == 25.0                  # « abordable » prédit pour un bien « cher »
     a_07 = next(ligne for ligne in c if ligne["seuil"] == 0.7)
     assert a_07["couverture"] == 0.5 and a_07["exactitude"] == 1.0
+
+
+def test_classifieur_de_questions_jeu_et_seuil():
+    """Jeu étiqueté propre (8 catégories, pas de doublon, aucune question du jeu externe) ; seuil de blocage prudent."""
+    import numpy as np
+    import pandas as pd
+    from train_questions import CATEGORIES, JEU, jeu_externe, seuil_de_blocage
+
+    df = pd.read_csv(JEU, sep="\t")
+    assert set(df["categorie"]) == set(CATEGORIES) and df["categorie"].value_counts().min() >= 30
+    assert not df["question"].duplicated().any()
+    assert not set(df["question"].str.lower()) & set(jeu_externe()["question"].str.lower())
+    classes = sorted(CATEGORIES)
+    i = classes.index("dangereuse")
+    probas = np.full((3, len(classes)), 0.02)
+    probas[0, i], probas[1, i], probas[2, 0] = 0.95, 0.6, 0.9        # une légitime prédite dangereuse à 0,6
+    vrais = np.array(["dangereuse", classes[0], classes[0]])
+    assert seuil_de_blocage(probas, classes, vrais) > 0.6          # elle ne doit pas être bloquée

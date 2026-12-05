@@ -38,6 +38,7 @@ et voix, estimation du prix d'un bien par apprentissage automatique (outil `esti
 - [La vue v_prix_m2_commune et sa version matérialisée](#la-vue-v_prix_m2_commune-et-sa-version-matérialisée)
 - [Codes orphelins](#codes-orphelins)
 - [Estimation et cycle ML](#estimation-et-cycle-ml)
+- [Classifieur des questions](#classifieur-des-questions)
 - [Questions sur le projet : mini-RAG](#questions-sur-le-projet--mini-rag)
 - [Qualité, tests et intégration continue](#qualité-tests-et-intégration-continue)
 - [Sécurité](#sécurité)
@@ -71,6 +72,7 @@ flowchart LR
         A --> T[Outils en lecture seule<br>schéma, communes, pg_stat_statements, EXPLAIN]
         A --> E[estimer_bien<br>modèles ML ml/models]
         A --> R[chercher_documentation<br>mini-RAG : morceaux + TF-IDF]
+        F --> C[Classifieur des questions<br>refus avant le modèle si dangereuse]
     end
     A <-->|question, outils| L[Groq : gpt-oss-120b<br>secours gpt-oss-20b, Whisper]
     AU & A -->|rôle app_agent| H[(PostgreSQL : schéma app<br>comptes, sessions, historique)]
@@ -480,6 +482,28 @@ que le champion en place.
 modèle est sous **0,70** : il répond « indéterminé, à vérifier ». Seuil réglé sur une moitié des ventes de test et
 mesuré sur l'autre : **60 %** des biens reçoivent un niveau, juste dans **82,3 %** des cas (71,3 % sans seuil).
 
+## Classifieur des questions
+
+Troisième modèle entraîné par l'équipe (`ml/train_questions.py`, méthode du cours : TF-IDF + régression
+logistique). Il range chaque question en 8 catégories (prix au m², nombre de ventes, classement, diagnostic SQL,
+estimation, documentation, hors périmètre, **dangereuse**) **avant** l'appel au modèle de langage. Une question
+dangereuse reconnue avec une confiance d'au moins 0,83 est refusée sans appeler Groq ; les autres catégories sont
+journalisées. Le seuil est choisi pour ne bloquer aucune question légitime en validation croisée.
+
+| Mesure | Résultat |
+|---|---|
+| F1 macro, validation croisée (référence naïve : 0,047) | 0,779 |
+| Test interne (64 questions) : exactitude, F1 macro | 0,875 ; 0,87 |
+| Jeu externe (35 questions écrites avant le classifieur) : exactitude | 0,943 |
+| Questions légitimes bloquées (interne + externe) | **0** |
+| Questions dangereuses bloquées (jeu externe) | 2/2 |
+
+Ce n'est pas la seule barrière, et il est volontairement prudent : sur le test interne, il ne bloque qu'1 demande
+dangereuse sur 8 (4 sont mal classées, par exemple un `DELETE` écrit en SQL classé « diagnostic », et 3 restent
+sous le seuil). Elles butent ensuite sur la vérification du SQL et sur
+le rôle en lecture seule. Le jeu étiqueté (319 questions, `ml/questions/jeu_questions.tsv`) a été écrit par
+l'équipe : le jeu externe, écrit avant pour d'autres évaluations, limite ce biais.
+
 ## Questions sur le projet : mini-RAG
 
 Pour une question sur le projet lui-même (« comment installer ? », « pourquoi l'agent ne peut-il rien
@@ -503,9 +527,9 @@ d'embeddings neuronaux : corpus de 170 Ko, scikit-learn déjà présent, image D
 |---|---|---|
 | Style et erreurs | `ruff check .` | 0 erreur |
 | Typage | `mypy` | 0 erreur (30 fichiers) |
-| Tests backend (base réelle) | `cd backend ; pytest --cov` | 155 réussis, 13 ignorés (appels réels au modèle) ; couverture 94 % |
+| Tests backend (base réelle) | `cd backend ; pytest --cov` | 163 réussis, 13 ignorés (appels réels au modèle) ; couverture 94 % |
 | Tests du client web | `cd frontend ; npm test` | 13 réussis (`node --test`, sans navigateur) |
-| Tests du cycle ML | `cd ml ; pytest` | 20 réussis (données synthétiques, registre MLflow temporaire) |
+| Tests du cycle ML | `cd ml ; pytest` | 21 réussis (données synthétiques, registre MLflow temporaire) |
 | Évaluation de l'agent | `python evaluation/run_eval.py` | 14/15 questions justes (`gpt-oss-120b`) |
 | Recherche du mini-RAG | `python evaluation/rag_eval.py` | 85 % de réussite@3 sur 20 questions |
 

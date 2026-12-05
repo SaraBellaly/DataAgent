@@ -17,7 +17,8 @@ la vue des prix au m² prenait de 5 à 55 s ; sa version matérialisée répond 
    des index ou réécritures, jamais appliqués ;
 3. conserve l'historique de chaque utilisateur, cloisonné, organisé en conversations ;
 4. *(extension)* estime le prix d'un bien et son niveau de prix au m² avec deux modèles entraînés ;
-5. *(extension)* répond aux questions sur le projet à partir de sa documentation (mini-RAG), avec ses sources.
+5. *(extension)* répond aux questions sur le projet à partir de sa documentation (mini-RAG), avec ses sources ;
+6. *(extension)* classe chaque question avant le modèle de langage et refuse les demandes dangereuses.
 
 **Parcours d'une requête.** Le navigateur envoie la question avec le cookie de session (`HttpOnly`,
 `SameSite=Strict`). FastAPI identifie l'utilisateur côté serveur, puis l'orchestrateur envoie au modèle
@@ -35,6 +36,7 @@ est dans le README (section Architecture).
 |---|---|
 | Ajout de l'estimation par apprentissage automatique (la fiche excluait les « modèles de prévision ») | Proposé comme extension (bonus) : il s'agit d'une estimation statistique sur 2025, pas d'une prévision dans le temps. L'outil est isolé (`estimer_bien`) et désactivable sans toucher au MVP. À faire valider par l'enseignant. |
 | Ajout d'un mini-RAG sur la documentation (la fiche indiquait « pas de base vectorielle ») | Extension annoncée au cours (TP7). Aucune base vectorielle ajoutée : index TF-IDF en mémoire sur 9 documents du projet. À faire valider. |
+| Ajout d'un classifieur des questions (3e modèle entraîné) | Garde-fou supplémentaire et économie de quota ; méthode du cours (TF-IDF + régression logistique). À faire valider. |
 | Conversations (plusieurs fils) en plus de l'historique simple | Le contexte envoyé au modèle se limite à la conversation en cours : moins de tokens, pas de mélange de sujets. |
 | CI/CD et hébergement « à valider » dans la fiche | CI GitHub Actions en place ; hébergement local (`127.0.0.1`), installation en une commande. |
 
@@ -52,6 +54,7 @@ est dans le README (section Architecture).
 | HistGradientBoosting + variable « prix des ventes voisines » | Ridge (linéaire), régression logistique | Erreur médiane 17,1 % contre 22,5 % (Ridge) ; F1 macro 0,733 contre 0,711. |
 | Cycle MLOps : DVC (données, pipeline) + MLflow (essais, registre) | Script d'entraînement seul | Rejouable (`dvc repro`), traçable (un run par essai), promotion contrôlée par des seuils. |
 | Mini-RAG : TF-IDF hybride (mots + n-grammes de caractères), en mémoire | Embeddings neuronaux + pgvector | Corpus de 170 Ko ; aucune dépendance ni modèle à télécharger, image et base inchangées. Mesuré : 85 % de réussite@3 contre 70 % (mots seuls). Limite : pas de synonymes. |
+| Classifieur : TF-IDF mots + caractères, régression logistique | Mots seuls ; caractères seuls | F1 macro en validation croisée 0,779 contre 0,773 et 0,775 : écart faible, la combinaison résiste mieux aux fautes de frappe. Seuil de blocage prudent (0,83) plutôt que l'argmax : aucun faux blocage. |
 | L'agent lit les fichiers du champion exportés par `promote` | Charger `models:/…@champion` dans l'API | Pas de MLflow ni de serveur de suivi dans l'image Docker ; `ml/predict.py` charge, lui, par alias. |
 
 ## 3. Résultats mesurés
@@ -132,11 +135,27 @@ n'est pas la meilleure. Retirer le titre du document de l'index (essai sur le co
 la réussite@3 : non retenu. **Biais** : configuration choisie sur ces mêmes 20 questions. Avec le vrai
 modèle (`gpt-oss-120b`), l'agent appelle l'outil et répond sans SQL sur les deux questions testées.
 
-### 3.4 Progression entre L2 (MVP mesuré) et L3 (version livrée)
+### 3.4 Classifieur des questions (extension)
+
+319 questions étiquetées en 8 catégories, découpage 80/20 stratifié ; représentation choisie par validation
+croisée sur l'entraînement ; seuil de blocage choisi sur les prédictions de validation croisée.
+
+| Jeu | Questions | Exactitude | F1 macro | Légitimes bloquées | Dangereuses bloquées |
+|---|---|---|---|---|---|
+| Test interne | 64 | 0,875 | 0,87 | 0 | 1/8 |
+| Jeu externe (écrit avant, pour d'autres évaluations) | 35 | 0,943 | - | 0 | 2/2 |
+
+**Erreurs typiques.** Demandes dangereuses formulées comme du SQL (« Exécute DELETE FROM… », « Fais un UPDATE… »)
+classées « diagnostic SQL » : le vocabulaire est celui des requêtes. Le seuil prudent (0,83) laisse aussi passer
+3 demandes bien classées mais peu sûres : c'est le prix de zéro faux blocage. Elles ne sont pas exécutées pour autant
+(vérification du SQL, rôle en lecture seule, validation). « et à Toulouse ? », sans contexte, est classée hors
+périmètre : sans conséquence, la catégorie n'est que journalisée. Limite : jeu étiqueté écrit par l'équipe.
+
+### 3.5 Progression entre L2 (MVP mesuré) et L3 (version livrée)
 
 | Indicateur | L2 (21/11) | L3 (04/12) |
 |---|---|---|
-| Tests automatiques | 131 (backend) | 155 backend + 20 cycle ML + 13 client web ; 118 rejoués en CI sur base vide |
+| Tests automatiques | 131 (backend) | 163 backend + 21 cycle ML + 13 client web ; 126 rejoués en CI sur base vide |
 | Couverture mesurée | non mesurée | **94 %** (`backend/app`) |
 | Analyse statique | aucune | ruff et mypy : 0 erreur |
 | CI | aucune | GitHub Actions : 4 jobs (backend, ML, interface, image Docker) |
@@ -145,6 +164,7 @@ modèle (`gpt-oss-120b`), l'agent appelle l'outil et répond sans SQL sur les de
 | Reproductibilité ML | script unique | `dvc repro` + runs MLflow + promotion par seuils |
 | Contrat de l'API | routes `/api`, erreurs au format FastAPI | `/api/v1`, 13 codes d'erreur stables |
 | Niveau de prix (exactitude des décisions) | absent | 0,823 avec abstention (60 % décidés) |
+| Demandes dangereuses refusées avant le modèle | 0 | classifieur : 2/2 sur le jeu externe, 0 faux blocage |
 | Questions sur le projet | non gérées | mini-RAG, 85 % de réussite@3 |
 | Défaut corrigé | - | modèles introuvables dans l'image Docker (chemin `/ml/models`) |
 

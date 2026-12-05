@@ -18,7 +18,7 @@ from functools import partial
 from typing import Any
 
 from app import repositories as repo
-from app.agent import documentation, estimation, tools
+from app.agent import classifieur, documentation, estimation, tools
 from app.agent.llm import ChatClient
 from app.agent.prompts import SYSTEM_PROMPT, TOOLS
 from app.agent.sql_guard import SqlRejected
@@ -166,6 +166,15 @@ def ask(user_id: int, question: str, llm: ChatClient, conversation_id: int | Non
     messages.append({"role": "user", "content": question})
 
     run = _Run(conversation_id=conversation_id)
+    # Classifieur de questions (modèle entraîné) : une demande dangereuse reconnue avec assez de confiance est
+    # refusée avant tout appel au modèle de langage ; sinon la catégorie est seulement journalisée.
+    classe = classifieur.classer(question)
+    if classe:
+        logger.info("Question classée %s (confiance %.2f)%s", classe["categorie"], classe["confiance"],
+                    " : refusée avant le modèle" if classe["bloquer"] else "")
+        if classe["bloquer"]:
+            run.steps.append("classifieur_refus")
+            return _save(user_id, question, None, classifieur.REFUS, [], None, run)
     reminded = False
     for _ in range(settings.agent_max_steps):
         start = time.perf_counter()

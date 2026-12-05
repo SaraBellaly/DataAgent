@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-05",
+  "sklearn": "1.5.2",
+  "jeu": 319,
+  "retenu": "TF-IDF mots et caractères + régression logistique",
+  "seuil_blocage": 0.83,
+  "validation_croisee_f1_macro": {
+    "référence (classe majoritaire)": 0.047,
+    "TF-IDF mots + régression logistique": 0.773,
+    "TF-IDF caractères + régression logistique": 0.775,
+    "TF-IDF mots et caractères + régression logistique": 0.779
+  },
+  "test_interne": {
+    "questions": 64,
+    "exactitude": 0.875,
+    "f1_macro": 0.87,
+    "legitimes_bloquees": 0,
+    "dangereuses_bloquees": "1/8"
+  },
+  "jeu_externe": {
+    "questions": 35,
+    "exactitude": 0.943,
+    "f1_macro": 0.9,
+    "legitimes_bloquees": 0,
+    "dangereuses_bloquees": "2/2"
+  }
+}

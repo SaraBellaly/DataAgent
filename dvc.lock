@@ -196,3 +196,48 @@ stages:
       hash: md5
       md5: d51b59a913cdb67ab938f59061821d1b
       size: 3370
+  train_questions:
+    cmd: python ml/train_questions.py
+    deps:
+    - path: evaluation/questions.py
+      hash: md5
+      md5: c4031e70239c965c274f2bd65ca895c4
+      size: 4128
+    - path: evaluation/rag_questions.py
+      hash: md5
+      md5: 1814fa60306e42cb1c1e4db598c28cdc
+      size: 3978
+    - path: ml/config.py
+      hash: md5
+      md5: 9a595fbb7946feffa092f008e304e4fb
+      size: 2389
+    - path: ml/questions/jeu_questions.tsv
+      hash: md5
+      md5: 34286e88c0664684fefedd469d2c0712
+      size: 21968
+    - path: ml/train_questions.py
+      hash: md5
+      md5: e917325a46c19042350b02c807e09e8a
+      size: 10807
+    params:
+      params.yaml:
+        graine: 42
+        questions:
+          test_size: 0.2
+          cv: 5
+          f1_macro_min: 0.8
+          experience: dataagent-questions
+          modele: dataagent-questions
+    outs:
+    - path: ml/models/questions.joblib
+      hash: md5
+      md5: e8d8342df73ff630130f81f77fc388c1
+      size: 314373
+    - path: ml/models/questions_metrics.json
+      hash: md5
+      md5: e07645562a0b49327eba61901f5f09d9
+      size: 751
+    - path: ml/rapports/questions.json
+      hash: md5
+      md5: 6d216b8dd6f7cd708656977bc33bc4ec
+      size: 6762

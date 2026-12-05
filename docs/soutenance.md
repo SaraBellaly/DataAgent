@@ -84,7 +84,22 @@ Promotion : R² ≥ 0,70, erreur ≤ 20 %, F1 ≥ 0,70, et pas moins bon que le 
 
 ---
 
-## 6. Mini-RAG : questions sur le projet
+## 6. Classifieur des questions (3e modèle)
+
+- 8 catégories, TF-IDF mots + caractères, régression logistique (méthode du cours)
+- Une demande **dangereuse** (confiance ≥ 0,83) est refusée **avant** d'appeler le modèle : 0 token
+
+| | Exactitude | Légitimes bloquées |
+|---|---|---|
+| Test interne (64) | 0,875 | 0 |
+| Jeu externe (35, écrit avant) | 0,943 | 0 |
+
+Limite : prudent, il ne bloque qu'1 demande dangereuse sur 8 au test interne → les autres butent sur la
+vérification du SQL et le rôle en lecture seule
+
+---
+
+## 6 bis. Mini-RAG : questions sur le projet
 
 - 9 documents découpés par section, morceaux de ~900 caractères avec chevauchement (279 morceaux)
 - TF-IDF hybride (mots + n-grammes de caractères) + titres indexés, similarité cosinus

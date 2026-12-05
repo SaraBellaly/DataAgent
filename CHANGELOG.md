@@ -29,6 +29,9 @@ Version remise pour l'évaluation (L3 : version déployée, évaluée, soutenue)
 - **Tests du client web** (`node --test`, 13 tests) : réponses, codes d'erreur, session expirée, API injoignable.
 - **Abstention de l'estimation** : niveau « indéterminé » sous une confiance de 0,70 (60 % de biens décidés, exactitude
   0,823 contre 0,713), étape DVC `abstention` ; CI déclenchée sur toutes les branches.
+- **Classifieur des questions** (3e modèle entraîné) : 8 catégories, TF-IDF mots + caractères et régression
+  logistique ; refus des demandes dangereuses avant l'appel au modèle de langage ; F1 macro 0,87 (test interne),
+  exactitude 0,943 sur un jeu externe, aucune question légitime bloquée ; étape DVC, run MLflow, alias champion.
 - Compte rendu, fiches de suivi et schéma d'architecture à jour (`docs/`).
 
 ### Corrigé
