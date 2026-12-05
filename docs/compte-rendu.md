@@ -10,6 +10,10 @@ repérer les requêtes coûteuses, lire les plans `EXPLAIN` et choisir un index 
 les utilisateurs métier, eux, ne savent pas écrire le SQL qui répond à leurs questions. Exemple mesuré :
 la vue des prix au m² prenait de 5 à 55 s ; sa version matérialisée répond en moins de 2 ms.
 
+**Problématique.** Comment permettre à un DBA et à un analyste du marché immobilier d'interroger, de diagnostiquer
+et d'optimiser en langage naturel une base PostgreSQL de 3,8 millions de transactions, sans écrire de SQL et sans
+jamais mettre la base en danger ?
+
 **Ce que fait l'agent.** Un utilisateur connecté pose une question, écrite ou dictée. L'agent :
 1. traduit les questions métier en **une seule instruction `SELECT`**, vérifiée, puis exécutée **seulement
    après le clic « Valider et exécuter »** ;
