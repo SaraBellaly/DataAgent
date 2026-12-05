@@ -35,3 +35,8 @@ mlflow:
   modele_regression: dataagent-prix
   modele_classification: dataagent-niveau
   alias: champion
+
+abstention:
+  # Plus petit seuil de confiance dont l'exactitude atteint cette cible (moitié de réglage des ventes de test) :
+  # sous ce seuil, l'agent répond « niveau indéterminé, à vérifier » au lieu de deviner.
+  exactitude_cible: 0.80

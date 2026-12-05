@@ -3,17 +3,39 @@
 Application web du projet 11 : authentification, historique personnel, puis agent d'analyse SQL.
 Elle suit la fiche de cadrage (`Bellaly-Atata_Projet11.md`, sections 3, 5 et 6).
 
+## Contrat de l'API : `/api/v1`
+
+Toutes les routes sont servies sous **`/api/v1`** (documentées sur `/docs`). Sous `/v1`, toute erreur a un
+format unique et un **code stable** que le client interprète (pas le texte du message) :
+
+```json
+{"erreur": {"code": "ENTREE_INVALIDE", "message": "Certaines informations saisies ne sont pas valides.", "champs": ["email"]}}
+```
+
+| Statut | Code | Statut | Code |
+|---|---|---|---|
+| 400 | `REQUETE_INVALIDE` | 415 | `FORMAT_NON_PRIS_EN_CHARGE` |
+| 401 | `NON_AUTHENTIFIE` | 422 | `ENTREE_INVALIDE` (+ `champs`) |
+| 403 | `ACCES_REFUSE` | 429 | `TROP_DE_TENTATIVES` |
+| 404 | `INTROUVABLE` | 500 | `ERREUR_INTERNE` |
+| 409 | `CONFLIT` | 502 | `AGENT_EN_ECHEC` |
+| 413 | `TROP_VOLUMINEUX` | 503 | `SERVICE_INDISPONIBLE` (+ en-tête `Retry-After`) |
+
+Une estimation dont le niveau vaut « indéterminé » n'est **pas** une erreur HTTP : c'est une réponse métier
+(abstention sous le seuil de confiance). Les anciennes adresses `/api/...` restent servies, avec le format
+d'erreur d'origine de FastAPI, pour ne casser aucun client ; une évolution incompatible passera par `/api/v2`.
+
 ## Ce qui est en place
 
 | Fonction (fiche) | Mise en œuvre |
 |---|---|
-| Inscription : email + mot de passe seulement | `POST /api/auth/register`. Haché **argon2id** avec sel. Email unique et en minuscules. Tout autre champ est refusé (minimisation) |
-| Connexion, session de 8 h | `POST /api/auth/login`. Pose le cookie `session` avec `HttpOnly`, `SameSite=Strict` et `Max-Age` de 8 h. La session est stockée **côté serveur** dans `app.sessions`, qui ne garde que l'empreinte SHA-256 du jeton |
+| Inscription : email + mot de passe seulement | `POST /api/v1/auth/register`. Haché **argon2id** avec sel. Email unique et en minuscules. Tout autre champ est refusé (minimisation) |
+| Connexion, session de 8 h | `POST /api/v1/auth/login`. Pose le cookie `session` avec `HttpOnly`, `SameSite=Strict` et `Max-Age` de 8 h. La session est stockée **côté serveur** dans `app.sessions`, qui ne garde que l'empreinte SHA-256 du jeton |
 | Message d'erreur unique | « Email ou mot de passe incorrect. », que l'email existe ou non. La vérification argon2 prend la même durée dans les deux cas |
 | Blocage de 15 min après 5 échecs | Compteur `failed_logins` et date `locked_until` dans `app.users`. Réponse 429 avec le délai restant et l'en-tête `Retry-After` |
-| Déconnexion qui invalide la session | `POST /api/auth/logout`. Renseigne `revoked_at` en base : l'ancien cookie, même copié, ne vaut plus rien |
-| Historique visible de son seul auteur | `GET /api/history` et `GET /api/history/{id}`. L'identifiant de l'utilisateur vient de la session, jamais du navigateur. L'échange d'un autre utilisateur renvoie « Introuvable. » |
-| Suppression du compte avec confirmation | `DELETE /api/users/me` avec `{"confirmation": true}`. `ON DELETE CASCADE` supprime ses sessions et tout son historique |
+| Déconnexion qui invalide la session | `POST /api/v1/auth/logout`. Renseigne `revoked_at` en base : l'ancien cookie, même copié, ne vaut plus rien |
+| Historique visible de son seul auteur | `GET /api/v1/history` et `GET /api/v1/history/{id}`. L'identifiant de l'utilisateur vient de la session, jamais du navigateur. L'échange d'un autre utilisateur renvoie « Introuvable. » |
+| Suppression du compte avec confirmation | `DELETE /api/v1/users/me` avec `{"confirmation": true}`. `ON DELETE CASCADE` supprime ses sessions et tout son historique |
 | Deux rôles cloisonnés | `analyst_ro` (outils de l'agent) n'a aucun accès au schéma `app`. `app_agent` (application) n'a aucun accès à `immo` et ne peut pas modifier la structure |
 | Requêtes paramétrées | psycopg 3 (`%s`), aucune concaténation de valeurs dans le SQL (`app/repositories/__init__.py`) |
 
@@ -25,9 +47,9 @@ Aucun framework d'agent n'est utilisé : la boucle d'appel d'outils est dans `ap
 
 | Route | Rôle |
 |---|---|
-| `POST /api/agent/questions` | L'agent propose un SQL, une explication et des recommandations. **Rien n'est exécuté** ; l'échange est enregistré dans l'historique |
-| `POST /api/agent/questions/{id}/execution` | Validation par l'utilisateur : exécution sous `analyst_ro`, 200 lignes au plus |
-| `GET /api/agent/questions/{id}/plan?analyze=false` | Plan `EXPLAIN`. `analyze=true` exécute la requête : seulement sur demande de l'utilisateur |
+| `POST /api/v1/agent/questions` | L'agent propose un SQL, une explication et des recommandations. **Rien n'est exécuté** ; l'échange est enregistré dans l'historique |
+| `POST /api/v1/agent/questions/{id}/execution` | Validation par l'utilisateur : exécution sous `analyst_ro`, 200 lignes au plus |
+| `GET /api/v1/agent/questions/{id}/plan?analyze=false` | Plan `EXPLAIN`. `analyze=true` exécute la requête : seulement sur demande de l'utilisateur |
 
 **Outils du modèle**, tous en lecture seule sous `analyst_ro` :
 - `lire_schema` : tables, vues (y compris matérialisées), colonnes et index existants ;
@@ -66,10 +88,10 @@ met le principal de côté jusqu'à son rétablissement ; une limite courte est 
 
 | Route | Rôle |
 |---|---|
-| `GET /api/conversations`, `GET`/`PATCH`/`DELETE /api/conversations/{id}` | Conversations de l'utilisateur : liste, détail avec les résultats déjà obtenus, renommage, suppression (avec leurs échanges) |
-| `DELETE /api/history/{id}` | Supprimer un échange |
-| `GET /api/dashboard` | Statistiques de l'utilisateur et requêtes les plus coûteuses (`pg_stat_statements`, sans les requêtes du schéma `app`) |
-| `POST /api/voice/transcribe` | Voix vers texte (Whisper sur Groq, formats webm/ogg/mp4/wav, 10 Mo au plus). Le texte est rendu pour correction, jamais envoyé seul à l'agent |
+| `GET /api/v1/conversations`, `GET`/`PATCH`/`DELETE /api/v1/conversations/{id}` | Conversations de l'utilisateur : liste, détail avec les résultats déjà obtenus, renommage, suppression (avec leurs échanges) |
+| `DELETE /api/v1/history/{id}` | Supprimer un échange |
+| `GET /api/v1/dashboard` | Statistiques de l'utilisateur et requêtes les plus coûteuses (`pg_stat_statements`, sans les requêtes du schéma `app`) |
+| `POST /api/v1/voice/transcribe` | Voix vers texte (Whisper sur Groq, formats webm/ogg/mp4/wav, 10 Mo au plus). Le texte est rendu pour correction, jamais envoyé seul à l'agent |
 | `GET /api` | Version de l'API ; `/` sert l'interface React compilée (`FRONTEND_DIST`) |
 
 ## Organisation

@@ -10,7 +10,7 @@ from app.api.deps import get_current_user
 from app.db.connection import pool_app
 from app.schemas import DashboardOut, Message
 
-router = APIRouter(prefix="/api/dashboard", tags=["tableau de bord"])
+router = APIRouter(prefix="/dashboard", tags=["tableau de bord"])
 
 
 @router.get("", response_model=DashboardOut, responses={401: {"model": Message}})

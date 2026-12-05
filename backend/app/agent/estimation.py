@@ -26,6 +26,19 @@ MODELES = Path(os.environ.get("ML_MODELS_DIR") or Path(__file__).resolve().paren
 TYPES = {"appartement": "Appartement", "maison": "Maison"}
 MOIS_NEUTRE = 6   # milieu de l'année : la date de la future vente n'est pas connue
 BORNES = {"surface": (9, 500), "pieces": (1, 12)}
+INDETERMINE = "indéterminé"
+
+
+def niveau_ou_abstention(probas: Any, classes: list[str], seuil: float) -> tuple[str, str]:
+    """Règle de service (pas une classe apprise) : sous le seuil de confiance, le niveau n'est pas donné."""
+    le_plus_probable = classes[int(probas.argmax())]
+    return (le_plus_probable if float(probas.max()) >= seuil else INDETERMINE), le_plus_probable
+
+
+def _seuil_abstention() -> dict[str, Any]:
+    """Seuil mesuré par l'étape abstention du pipeline (ml/models/abstention.json) ; sans lui, pas d'abstention."""
+    chemin = MODELES / "abstention.json"
+    return json.loads(chemin.read_text(encoding="utf-8")) if chemin.exists() else {"seuil_confiance": 0.0}
 
 
 @lru_cache(maxsize=1)
@@ -76,7 +89,8 @@ def estimate_property(code_commune: str, type_local: str, surface: float, pieces
     prix = float(regression["pipeline"].predict(bien)[0])
     probas = classification["pipeline"].predict_proba(bien)[0]
     classes = list(classification["pipeline"].classes_)
-    niveau = classes[int(probas.argmax())]
+    abstention = _seuil_abstention()
+    niveau, le_plus_probable = niveau_ou_abstention(probas, classes, abstention["seuil_confiance"])
     # Fiabilité annoncée : celle mesurée avec le bien placé au centre de sa commune (cas de cet outil)
     reg = metrics["regression"]["resultats"][metrics["regression"]["retenu"]]["centre_commune"]
     cla = metrics["classification"]["resultats"][metrics["classification"]["retenu"]]["centre_commune"]
@@ -87,6 +101,10 @@ def estimate_property(code_commune: str, type_local: str, surface: float, pieces
         "prix_m2_estime": round(prix / float(surface)),
         "niveau_prix_m2": niveau,
         "confiance_niveau": round(float(probas.max()), 2),
+        **({"niveau_le_plus_probable": le_plus_probable,
+            "a_verifier": (f"Confiance {float(probas.max()):.2f} sous le seuil de {abstention['seuil_confiance']} : "
+                           "niveau non donné, à vérifier par un humain. Le prix estimé reste indicatif."),
+            } if niveau == INDETERMINE else {}),
         "seuils_niveaux_eur_m2": classification["seuils_eur_m2"],
         "fiabilite": (f"Sur des ventes jamais vues, l'erreur médiane du modèle est de {reg['erreur_mediane_pct']} % "
                       f"(R² {reg['R2']}) et le niveau est juste dans {round(cla['exactitude'] * 100)} % des cas. "

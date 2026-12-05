@@ -48,3 +48,20 @@ def test_entrees_refusees(_app_started):
         estimation.estimate_property("33063", "Maison", 5000, 4)
     with pytest.raises(tools.ToolError):
         estimation.estimate_property("69123", "Appartement", 60, 3)   # Lyon : seulement des arrondissements
+
+
+def test_abstention_sous_le_seuil():
+    """Seuil d'abstention : sous la confiance minimale, le niveau devient « indéterminé » (règle de service)."""
+    import numpy as np
+
+    classes = ["abordable", "cher", "moyen"]
+    assert estimation.niveau_ou_abstention(np.array([0.8, 0.1, 0.1]), classes, 0.7) == ("abordable", "abordable")
+    assert estimation.niveau_ou_abstention(np.array([0.5, 0.4, 0.1]), classes, 0.7) == ("indéterminé", "abordable")
+    assert estimation.niveau_ou_abstention(np.array([0.5, 0.4, 0.1]), classes, 0.0)[0] == "abordable"
+
+
+def test_seuil_d_abstention_mesure_et_coherent():
+    seuil = json.loads((MODELES / "abstention.json").read_text(encoding="utf-8"))
+    assert 0.5 <= seuil["seuil_confiance"] <= 0.9
+    assert seuil["mesure"]["exactitude"] > seuil["sans_abstention"]["exactitude"]
+    assert seuil["mesure"]["couverture"] >= 0.5          # au moins la moitié des biens reçoit un niveau

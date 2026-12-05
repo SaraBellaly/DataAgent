@@ -4,9 +4,9 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
+  push:            # toutes les branches : chaque envoi est vérifié avant même la pull request
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -70,7 +70,7 @@ jobs:
         run: dvc dag
 
   frontend:
-    name: Interface (lint, build)
+    name: Interface (lint, tests du client, build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -84,6 +84,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
       - run: npm run lint
+      - name: Tests du client HTTP (node --test, sans navigateur)
+        run: npm test
       - run: npm run build
 
   docker:

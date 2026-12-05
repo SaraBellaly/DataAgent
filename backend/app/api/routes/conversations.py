@@ -11,7 +11,7 @@ from app.api.deps import get_current_user
 from app.db.connection import pool_app
 from app.schemas import ConversationDetail, ConversationOut, Message, RenameRequest
 
-router = APIRouter(prefix="/api/conversations", tags=["conversations"])
+router = APIRouter(prefix="/conversations", tags=["conversations"])
 NOT_FOUND: dict[int | str, dict[str, Any]] = {401: {"model": Message}, 404: {"model": Message}}
 
 

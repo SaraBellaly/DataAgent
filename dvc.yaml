@@ -58,6 +58,25 @@ stages:
       - ml/rapports/promotion.json:
           cache: false
 
+  abstention:
+    # Seuil de confiance du niveau de prix : réglé sur une moitié des ventes de test, mesuré sur l'autre
+    cmd: python ml/abstention.py
+    deps:
+      - ml/abstention.py
+      - ml/config.py
+      - data/ml/ventes.parquet
+      - ml/models/niveau_classification.joblib
+    params:
+      - graine
+      - train.test_size
+      - abstention
+    outs:
+      - ml/models/abstention.json:
+          cache: false
+    metrics:
+      - ml/rapports/abstention.json:
+          cache: false
+
   predict:
     # Chargement du champion par son alias (models:/dataagent-prix@champion) et estimation de biens d'exemple
     cmd: python ml/predict.py

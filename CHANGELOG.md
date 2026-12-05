@@ -24,6 +24,11 @@ Version remise pour l'évaluation (L3 : version déployée, évaluée, soutenue)
 - **Mini-RAG sur la documentation** : outil `chercher_documentation` (découpage par sections avec
   chevauchement, TF-IDF hybride, similarité cosinus, sources ajoutées par l'application) ; recherche évaluée sur
   20 questions : 90 % de réussite@3 (`evaluation/RESULTATS_RAG.md`).
+- **Contrat versionné `/api/v1`** : format d'erreur unique `{"erreur": {code, message, champs}}` et codes stables ;
+  anciennes adresses `/api/...` conservées. Interface passée sur `/api/v1`.
+- **Tests du client web** (`node --test`, 13 tests) : réponses, codes d'erreur, session expirée, API injoignable.
+- **Abstention de l'estimation** : niveau « indéterminé » sous une confiance de 0,70 (60 % de biens décidés, exactitude
+  0,823 contre 0,713), étape DVC `abstention` ; CI déclenchée sur toutes les branches.
 - Compte rendu, fiches de suivi et schéma d'architecture à jour (`docs/`).
 
 ### Corrigé

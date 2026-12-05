@@ -12,13 +12,13 @@ def _dvc():
 
 def test_params_complets():
     p = charger_params()
-    assert {"graine", "prepare", "train", "promote", "mlflow"} <= set(p)
+    assert {"graine", "prepare", "train", "promote", "mlflow", "abstention"} <= set(p)
     assert p["train"]["grille"] and 0 < p["train"]["test_size"] < 0.5
     assert p["promote"]["classification_f1_macro_min"] >= 0.5
 
 
 def test_etapes_du_pipeline_dans_l_ordre():
-    assert list(_dvc()["stages"]) == ["prepare", "train", "promote", "predict"]
+    assert list(_dvc()["stages"]) == ["prepare", "train", "promote", "abstention", "predict"]
 
 
 def _sorties(etape) -> set[str]:

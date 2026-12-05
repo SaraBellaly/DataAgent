@@ -7,7 +7,7 @@ from app import services
 from app.api.deps import clear_session_cookie, get_current_user
 from app.schemas import DeleteAccountRequest, Message, UserOut
 
-router = APIRouter(prefix="/api/users", tags=["compte"])
+router = APIRouter(prefix="/users", tags=["compte"])
 
 
 @router.get("/me", response_model=UserOut, responses={401: {"model": Message}})

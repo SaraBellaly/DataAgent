@@ -11,9 +11,12 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.api import erreurs
 from app.api.routes import agent, auth, conversations, dashboard, health, history, users, voice
 from app.core.config import settings
 from app.db.connection import close_pools, open_pools
@@ -47,25 +50,27 @@ app = FastAPI(
 @app.get("/api")
 def api_root():
     return {"message": settings.app_name, "version": settings.app_version, "status": "running",
-            "docs": "/docs", "health": "/health"}
+            "api": erreurs.PREFIXE_V1, "docs": "/docs", "health": "/health"}
 
 
 app.include_router(health.router)
-app.include_router(auth.router)
-app.include_router(users.router)
-app.include_router(history.router)
-app.include_router(agent.router)
-app.include_router(conversations.router)
-app.include_router(dashboard.router)
-app.include_router(voice.router)
+# Contrat versionné : /api/v1/... (format d'erreur unique, codes stables, cf. app/api/erreurs.py).
+# Les anciennes adresses /api/... restent servies (format d'erreur de FastAPI), hors de la documentation.
+for _router in (auth.router, users.router, history.router, agent.router, conversations.router, dashboard.router,
+                voice.router):
+    app.include_router(_router, prefix=erreurs.PREFIXE_V1)
+    app.include_router(_router, prefix="/api", include_in_schema=False)
+app.add_exception_handler(StarletteHTTPException, erreurs.erreur_http)
+app.add_exception_handler(RequestValidationError, erreurs.erreur_validation)
 
 
 @app.exception_handler(Exception)
 async def unhandled_exception(request: Request, exc: Exception):
     # Aucun détail interne (requête SQL, mot de passe, trace) n'est renvoyé au navigateur
     logger.error("Erreur non gérée sur %s %s", request.method, request.url.path, exc_info=exc)
-    return JSONResponse(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                        content={"detail": "Erreur interne du serveur."})
+    contenu = (erreurs.corps(500, "Erreur interne du serveur.") if erreurs.est_v1(request)
+               else {"detail": "Erreur interne du serveur."})
+    return JSONResponse(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, content=contenu)
 
 
 # ---------------------------------------------------------------------------

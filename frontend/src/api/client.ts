@@ -5,15 +5,23 @@
 
 export class ApiError extends Error {
   readonly status: number
+  /** Code stable du contrat /api/v1 (NON_AUTHENTIFIE, ENTREE_INVALIDE…) ; RESEAU si l'API est injoignable. */
+  readonly code: string
+  /** Champs fautifs d'une entrée invalide (422). */
+  readonly champs: string[]
   readonly retryAfter?: number
 
-  constructor(status: number, message: string, retryAfter?: number) {
+  constructor(status: number, message: string, retryAfter?: number, code = 'INCONNU', champs: string[] = []) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.code = code
+    this.champs = champs
     this.retryAfter = retryAfter
   }
 }
+
+type ErreurV1 = { erreur?: { code?: unknown; message?: unknown; champs?: unknown } }
 
 /** Émis quand la session a expiré : l'application revient à l'écran de connexion. */
 export const SESSION_EXPIRED_EVENT = 'session-expired'
@@ -27,7 +35,17 @@ type Options = {
   authRoute?: boolean
 }
 
-function messageFrom(status: number, data: unknown): string {
+/** Format du contrat /api/v1 : {"erreur": {"code", "message", "champs"}}. On interprète le code, pas le texte. */
+export function erreurV1(data: unknown): { code: string; message: string; champs: string[] } | null {
+  const e = (data as ErreurV1 | null)?.erreur
+  if (!e || typeof e.code !== 'string' || typeof e.message !== 'string') return null
+  const champs = Array.isArray(e.champs) ? e.champs.filter((c): c is string => typeof c === 'string') : []
+  return { code: e.code, message: e.message, champs }
+}
+
+export function messageFrom(status: number, data: unknown): string {
+  const v1 = erreurV1(data)
+  if (v1) return v1.message
   const detail = (data as { detail?: unknown } | null)?.detail
   if (typeof detail === 'string') return detail
   // Erreurs de validation de FastAPI (422) : liste de messages techniques en anglais
@@ -49,7 +67,7 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
     })
   } catch (error) {
     if ((error as Error).name === 'AbortError') throw error
-    throw new ApiError(0, 'Le serveur est injoignable. Vérifiez que l’application est démarrée.')
+    throw new ApiError(0, 'Le serveur est injoignable. Vérifiez que l’application est démarrée.', undefined, 'RESEAU')
   }
 
   if (response.status === 204) return undefined as T
@@ -60,7 +78,9 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
     }
     const retry = Number(response.headers.get('Retry-After'))
-    throw new ApiError(response.status, messageFrom(response.status, data), Number.isFinite(retry) && retry > 0 ? retry : undefined)
+    const v1 = erreurV1(data)
+    throw new ApiError(response.status, messageFrom(response.status, data),
+      Number.isFinite(retry) && retry > 0 ? retry : undefined, v1?.code, v1?.champs)
   }
   return data as T
 }

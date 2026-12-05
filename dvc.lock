@@ -162,3 +162,37 @@ stages:
       hash: md5
       md5: 3ca9431dee869f12f4590ed12638de18
       size: 1326
+  abstention:
+    cmd: python ml/abstention.py
+    deps:
+    - path: data/ml/ventes.parquet
+      hash: md5
+      md5: fbce97a7a574e4e730751eb6b321b260
+      size: 9428031
+    - path: ml/abstention.py
+      hash: md5
+      md5: dbd6f48d78ef43309651875f09291cfd
+      size: 5143
+    - path: ml/config.py
+      hash: md5
+      md5: 9a595fbb7946feffa092f008e304e4fb
+      size: 2389
+    - path: ml/models/niveau_classification.joblib
+      hash: md5
+      md5: d7ce3a720117fd6b0902dcc5c0d5ac3a
+      size: 17671012
+    params:
+      params.yaml:
+        abstention:
+          exactitude_cible: 0.8
+        graine: 42
+        train.test_size: 0.2
+    outs:
+    - path: ml/models/abstention.json
+      hash: md5
+      md5: 2d6d460902fec98735a05fc27abbca4b
+      size: 242
+    - path: ml/rapports/abstention.json
+      hash: md5
+      md5: d51b59a913cdb67ab938f59061821d1b
+      size: 3370

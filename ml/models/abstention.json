@@ -1,0 +1,13 @@
+{
+  "seuil_confiance": 0.7,
+  "exactitude_cible": 0.8,
+  "mesure": {
+    "ventes": 30981,
+    "couverture": 0.601,
+    "exactitude": 0.823,
+    "erreurs_opposees_pct": 1.43
+  },
+  "sans_abstention": {
+    "exactitude": 0.714
+  }
+}

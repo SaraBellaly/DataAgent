@@ -86,6 +86,11 @@ data/raw/dvf_2025.csv ──(scripts/load.ps1)──> PostgreSQL
 | `ml/models/champion.json` | run et versions du registre actuellement en service |
 | `ml/rapports/promotion.json` | dernière décision de promotion et ses raisons |
 
+**Abstention** (`ml/abstention.py`, étape DVC `abstention`) : seuil de confiance du niveau de prix, réglé sur une
+moitié des ventes de test (plus petit seuil atteignant une exactitude de 0,80) et mesuré sur l'autre moitié.
+Seuil retenu **0,70** : 60 % des biens décidés, exactitude 0,823 contre 0,713 sans seuil, erreurs abordable ↔ cher
+1,43 % contre 2,08 %. Courbe complète : `ml/rapports/abstention.json`.
+
 **Règles de promotion** (`params.yaml`, section `promote`) : R² ≥ 0,70, erreur médiane ≤ 20 % et F1 macro
 ≥ 0,70, mesurés avec le bien au centre de sa commune (cas réel de l'agent), et pas moins bon que le champion
 en place (tolérance 0,005). Sinon le champion reste en service et la raison est écrite dans
@@ -101,7 +106,8 @@ joignable depuis le conteneur.
 ```powershell
 # Environnement du cycle ML (séparé de l'application)
 python -m venv ml\.venv ; ml\.venv\Scripts\Activate.ps1
-pip install -r mlequirements.txt
+pip install -r ml
+equirements.txt
 
 # Données : récupérer les données brutes depuis le stockage DVC (ou les télécharger, cf. INSTALL.md)
 dvc pull

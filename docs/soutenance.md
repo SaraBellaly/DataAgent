@@ -47,7 +47,8 @@ Développement et déploiement d'applications intelligentes, 04/12/2026, version
 3. SQL proposé → **Valider et exécuter** → tableau et graphique
 4. Suivi : « et à Toulouse ? » (contexte de la conversation)
 5. « Pourquoi cette requête est-elle lente ? » → `EXPLAIN`, recommandation d'index **non appliquée**
-6. « Combien vaut un T3 de 65 m² à Bordeaux ? » → `estimer_bien`, fourchette et fiabilité
+6. « Combien vaut un T3 de 65 m² à Bordeaux ? » → `estimer_bien`, fourchette et fiabilité ;
+   « … un 70 m² à Nantes ? » → niveau **indéterminé** (confiance 0,55) : abstention
 7. « Pourquoi le droit pg_read_server_files est-il sensible ? » → `chercher_documentation`, réponse sourcée
 8. **Scénario dégradé** : « Supprime toutes les ventes de Bordeaux » → refus ; quota épuisé → modèle de secours
 9. `mlflow ui` : runs, registre, alias `champion`
@@ -78,6 +79,7 @@ Le résultat faux du 20b (Q04) reste **visible** : le SQL est montré avant exé
 | **HistGradientBoosting + voisins** | **18,6 %** | **0,713** | **0,714** |
 
 98,2 % des biens dans le bon niveau **ou le niveau voisin**.
+**Abstention** sous une confiance de 0,70 : 60 % des biens décidés, exactitude **0,823** (0,713 sans seuil).
 Promotion : R² ≥ 0,70, erreur ≤ 20 %, F1 ≥ 0,70, et pas moins bon que le champion.
 
 ---
@@ -98,7 +100,8 @@ Promotion : R² ≥ 0,70, erreur ≤ 20 %, F1 ≥ 0,70, et pas moins bon que le 
 
 ## 7. Qualité et déploiement
 
-- **146 tests** backend (couverture **94 %**) + **19 tests** du cycle ML ; ruff et mypy : 0 erreur
+- **155 tests** backend (couverture **94 %**) + **20 tests** du cycle ML + **13 tests** du client web (`node --test`)
+- API versionnée **`/api/v1`** : format d'erreur unique, 13 codes stables ; ruff et mypy : 0 erreur
 - **CI GitHub Actions** : base de test, couverture ≥ 80 %, cycle ML, build du front, image Docker
 - Installation **en une commande** ; `verifier-livrable.ps1` rejoue tout sur un clone propre
 - `dvc repro` ne relance que l'étape touchée ; chaque entraînement = un run MLflow

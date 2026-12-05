@@ -9,7 +9,7 @@ from app import services
 from app.api.deps import clear_session_cookie, get_session_token, set_session_cookie
 from app.schemas import Credentials, LoginRequest, Message, UserOut
 
-router = APIRouter(prefix="/api/auth", tags=["authentification"])
+router = APIRouter(prefix="/auth", tags=["authentification"])
 
 INVALID_CREDENTIALS = "Email ou mot de passe incorrect."
 

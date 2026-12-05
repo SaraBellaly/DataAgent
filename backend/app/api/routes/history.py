@@ -10,7 +10,7 @@ from app.api.deps import get_current_user
 from app.db.connection import pool_app
 from app.schemas import HistoryItem, Message
 
-router = APIRouter(prefix="/api/history", tags=["historique"])
+router = APIRouter(prefix="/history", tags=["historique"])
 
 
 @router.get("", response_model=list[HistoryItem], responses={401: {"model": Message}})

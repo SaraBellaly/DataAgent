@@ -33,3 +33,19 @@ def test_paquets_sauvegardes_et_rechargeables(entraine, ventes, tmp_path):
 def test_reproductible_avec_la_meme_graine(entraine, ventes, params):
     _, _, une_autre = Entrainement(params, log=lambda _: None).executer(ventes)
     assert metriques_cles(une_autre) == metriques_cles(entraine[2])
+
+
+def test_courbe_d_abstention():
+    """Relever le seuil réduit la couverture et ne dégrade pas l'exactitude (données jouets)."""
+    import numpy as np
+    from abstention import SEUILS, courbe
+
+    classes = ["abordable", "cher", "moyen"]
+    probas = np.array([[0.9, 0.05, 0.05], [0.4, 0.35, 0.25], [0.1, 0.8, 0.1], [0.5, 0.45, 0.05]])
+    vrais = np.array(["abordable", "moyen", "cher", "cher"])
+    c = courbe(probas, classes, vrais)
+    assert [ligne["seuil"] for ligne in c] == SEUILS
+    assert c[0]["couverture"] == 1.0 and c[0]["exactitude"] == 0.5
+    assert c[0]["erreurs_opposees_pct"] == 25.0                  # « abordable » prédit pour un bien « cher »
+    a_07 = next(ligne for ligne in c if ligne["seuil"] == 0.7)
+    assert a_07["couverture"] == 0.5 and a_07["exactitude"] == 1.0

@@ -12,7 +12,7 @@ from app.api.deps import get_current_user
 from app.core.config import settings
 from app.schemas import Message, TranscriptionOut
 
-router = APIRouter(prefix="/api/voice", tags=["voix"])
+router = APIRouter(prefix="/voice", tags=["voix"])
 
 # Formats produits par MediaRecorder selon les navigateurs, et acceptés par Whisper
 ALLOWED_TYPES = {"audio/webm", "audio/ogg", "audio/wav", "audio/x-wav", "audio/mpeg", "audio/mp4", "audio/m4a"}

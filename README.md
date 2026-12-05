@@ -476,6 +476,10 @@ et le pipeline `prepare → train → promote → predict`, **MLflow** pour les 
 n'est mis en service (alias `champion`) que s'il franchit les seuils de `params.yaml` et n'est pas moins bon
 que le champion en place.
 
+**Abstention.** Comme un seuil d'abstention, l'outil ne donne pas de niveau de prix quand la confiance du
+modèle est sous **0,70** : il répond « indéterminé, à vérifier ». Seuil réglé sur une moitié des ventes de test et
+mesuré sur l'autre : **60 %** des biens reçoivent un niveau, juste dans **82,3 %** des cas (71,3 % sans seuil).
+
 ## Questions sur le projet : mini-RAG
 
 Pour une question sur le projet lui-même (« comment installer ? », « pourquoi l'agent ne peut-il rien
@@ -499,14 +503,17 @@ d'embeddings neuronaux : corpus de 170 Ko, scikit-learn déjà présent, image D
 |---|---|---|
 | Style et erreurs | `ruff check .` | 0 erreur |
 | Typage | `mypy` | 0 erreur (30 fichiers) |
-| Tests backend (base réelle) | `cd backend ; pytest --cov` | 146 réussis, 13 ignorés (appels réels au modèle) ; couverture 94 % |
-| Tests du cycle ML | `cd ml ; pytest` | 19 réussis (données synthétiques, registre MLflow temporaire) |
+| Tests backend (base réelle) | `cd backend ; pytest --cov` | 155 réussis, 13 ignorés (appels réels au modèle) ; couverture 94 % |
+| Tests du client web | `cd frontend ; npm test` | 13 réussis (`node --test`, sans navigateur) |
+| Tests du cycle ML | `cd ml ; pytest` | 20 réussis (données synthétiques, registre MLflow temporaire) |
 | Évaluation de l'agent | `python evaluation/run_eval.py` | 14/15 questions justes (`gpt-oss-120b`) |
 | Recherche du mini-RAG | `python evaluation/rag_eval.py` | 90 % de réussite@3 sur 20 questions |
 
+L'API est versionnée (**`/api/v1`**, format d'erreur unique et codes stables : [backend/README.md](backend/README.md)).
+
 La CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) rejoue ces contrôles à chaque push et pull
 request, sur une machine vierge : base PostgreSQL de test (schéma seul), couverture minimale de 80 %, tests
-du cycle ML, lint et build de l'interface, construction de l'image Docker et chargement des modèles. Les
+du cycle ML, lint, tests et build de l'interface, construction de l'image Docker et chargement des modèles. Les
 tests marqués `donnees` (qui lisent les 3,8 millions de lignes DVF) et `llm` (appels payants au modèle)
 tournent en local.
 

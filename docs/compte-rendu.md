@@ -45,6 +45,7 @@ est dans le README (section Architecture).
 | Appel d'outils direct (client `openai`, API compatible) | LangChain / LlamaIndex | Six outils et une boucle simple : contrôle total de ce qui s'exécute, moins de dépendances. |
 | Groq `gpt-oss-120b` + secours `gpt-oss-20b` | Un seul modèle, ou Ollama local | Gratuit ; quotas séparés par modèle, d'où la bascule. 120b : 14/15 contre 13/15 pour 20b. L'API compatible OpenAI permet de passer à Ollama sans changer le code. |
 | Vérification du SQL par analyse syntaxique (`sqlglot`) + rôle en lecture seule | Expressions régulières seules | Une regex ne voit pas un `DELETE` caché dans une CTE ; 39 cas testés (`test_sql_guard.py`). Le rôle reste la vraie barrière. |
+| API versionnée `/api/v1`, codes d'erreur stables | Messages d'erreur libres | Le client (interface, tests `node --test`) interprète un code, pas un texte ; `/api/v2` pour une évolution incompatible. |
 | Deux rôles PostgreSQL (`analyst_ro`, `app_agent`) | Un rôle applicatif unique | Une requête générée malveillante ne peut ni écrire ni lire les comptes. |
 | argon2id | bcrypt | bcrypt tronque à 72 octets ; argon2id est le standard actuel. |
 | Vue matérialisée | Index seuls sur la vue | L'agrégat sur 3,8 M lignes reste lent même indexé : 5-55 s contre moins de 2 ms. |
@@ -92,6 +93,19 @@ sa commune, comme dans l'agent.
 | **Version finale** (coordonnées exactes) | **17,1 % / 0,750** | **0,733** |
 | **Version finale, centre de la commune (cas de l'agent)** | **18,6 % / 0,713** | **0,714** |
 
+**Abstention.** Sous une confiance de 0,70, l'outil ne donne pas de niveau (« indéterminé, à vérifier »). Seuil
+réglé sur une moitié des ventes de test, mesuré sur l'autre pour ne pas régler et mesurer sur les mêmes ventes :
+
+| Seuil | Biens décidés | Exactitude | Erreurs abordable ↔ cher |
+|---|---|---|---|
+| aucun | 100 % | 0,713 | 2,08 % |
+| 0,60 | 77 % | 0,772 | 1,60 % |
+| **0,70 (retenu)** | **60 %** | **0,823** | **1,43 %** |
+| 0,80 | 43 % | 0,875 | 1,29 % |
+
+Le compromis est explicite : 40 % des biens demandent une vérification humaine. L'abstention ne rattrape pas les
+erreurs commises avec une forte confiance (1,43 % d'erreurs opposées subsistent).
+
 **Erreurs typiques.** 98,2 % des biens sont classés dans le bon niveau **ou un niveau voisin** ; seulement
 1 112 biens sur 61 961 (1,8 %) passent d'« abordable » à « cher » ou l'inverse. Les plus grosses erreurs de prix
 concernent vraisemblablement des biens atypiques : l'état, la vue ou l'étage ne figurent pas dans DVF. Le passage des coordonnées exactes au centre de
@@ -120,13 +134,15 @@ modèle (`gpt-oss-120b`), l'agent appelle l'outil et répond sans SQL sur les de
 
 | Indicateur | L2 (21/11) | L3 (04/12) |
 |---|---|---|
-| Tests automatiques | 131 (backend) | 146 backend + 19 cycle ML ; 109 rejoués en CI sur base vide |
+| Tests automatiques | 131 (backend) | 155 backend + 20 cycle ML + 13 client web ; 118 rejoués en CI sur base vide |
 | Couverture mesurée | non mesurée | **94 %** (`backend/app`) |
 | Analyse statique | aucune | ruff et mypy : 0 erreur |
 | CI | aucune | GitHub Actions : 4 jobs (backend, ML, interface, image Docker) |
 | Installation | ~10 étapes manuelles (INSTALL.md) | **une commande** (`scripts/installer.ps1`), 50 s si les données sont déjà là |
 | Estimation (R² / F1, centre de commune) | absente | 0,713 / 0,714 |
 | Reproductibilité ML | script unique | `dvc repro` + runs MLflow + promotion par seuils |
+| Contrat de l'API | routes `/api`, erreurs au format FastAPI | `/api/v1`, 13 codes d'erreur stables |
+| Niveau de prix (exactitude des décisions) | absent | 0,823 avec abstention (60 % décidés) |
 | Questions sur le projet | non gérées | mini-RAG, 90 % de réussite@3 |
 | Défaut corrigé | - | modèles introuvables dans l'image Docker (chemin `/ml/models`) |
 

@@ -23,7 +23,7 @@ from app.core.config import settings
 from app.db.connection import pool_app
 from app.schemas import AgentAnswerOut, ExecutionResult, Message, PlanOut, QuestionRequest
 
-router = APIRouter(prefix="/api/agent", tags=["agent"])
+router = APIRouter(prefix="/agent", tags=["agent"])
 # Journal des actions de l'agent soumises à validation : qui a exécuté quoi, et ce qui a été refusé.
 # Le texte du SQL n'est pas journalisé ici (il est dans l'historique de l'utilisateur, en base).
 audit = logging.getLogger("app.audit")

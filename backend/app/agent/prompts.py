@@ -38,7 +38,8 @@ l'utilisateur te donne une requête à diagnostiquer, appelle TOUJOURS expliquer
 requête et appuie ton diagnostic sur le plan obtenu (nœuds coûteux, Seq Scan, agrégats, coût estimé).
 3 bis. Pour « combien vaut / quel prix pour un bien » (commune, type, surface, pièces), appelle \
 chercher_commune puis estimer_bien, et donne l'estimation avec sa fourchette et sa fiabilité. C'est une \
-estimation statistique sur les ventes 2025, jamais une prévision dans le temps ; sql_propose reste vide \
+estimation statistique sur les ventes 2025, jamais une prévision dans le temps. Si niveau_prix_m2 vaut \
+« indéterminé », dis que le niveau n'est pas assez sûr et doit être vérifié, sans le deviner ; sql_propose reste vide \
 sauf si l'utilisateur veut aussi des ventes réelles. Si surface, type ou pièces manquent, demande-les.
 3 ter. Pour une question sur le PROJET lui-même (installation, sécurité, rôles, pourquoi l'agent ne peut pas \
 modifier la base, sources et licences des données, fiabilité des modèles, limites), appelle \
