@@ -61,13 +61,14 @@ résultats en graphique et la voix.
 
 ---
 
-## Semaine 3 (27/11 au 04/12) : L3, version déployée, évaluée, soutenue
+## Semaine 3 (27/11 au 05/12) : L3, version déployée, évaluée, soutenue
 
 **Livrable démontré** : clone sur machine vierge puis `scripts/installer.ps1` (une commande) ; image Docker
 unique ; CI GitHub Actions au vert ; estimation par apprentissage automatique avec cycle MLOps (DVC, MLflow,
-alias `champion`) ; couverture 93 % ; compte rendu.
+alias `champion`) ; mini-RAG ; classifieur des questions ; API `/api/v1` ; paquet installable ; couverture 93 % ;
+compte rendu ; version 1.0.0 (tag `v1.0.0`).
 
-| Date | Branche / pull request | Auteur | Contenu |
+| Date | Branche | Auteur | Contenu |
 |---|---|---|---|
 | 03/12 | `feat/estimation-ml` | Douaa | Bloc 7 : modèles d'estimation et outil `estimer_bien` |
 | 03/12 | `ci/qualite` | Douaa | ruff, mypy, couverture, CI, chemin des modèles dans l'image |
@@ -77,15 +78,16 @@ alias `champion`) ; couverture 93 % ; compte rendu.
 | 05/12 | `feat/cours-complements` | Douaa | API `/api/v1` et codes d'erreur, tests du client web, abstention |
 | 05/12 | `feat/classifieur-questions` | Douaa | Classifieur des questions (3e modèle), refus avant le modèle |
 | 05/12 | `feat/paquet` | Douaa | Paquet installable (roue), commande `dataagent`, vérification hors des sources |
-| [à compléter] | revues des pull requests | Sara | [à compléter : relecture et validation de chaque PR] |
+| 05/12 | `main` | Douaa | Les 8 branches intégrées à `main` par avance rapide (sans pull request), tag `v1.0.0` |
 
 | Membre | Contribution | Temps passé |
 |---|---|---|
-| Sara Bellaly | [à compléter : relecture des PR, diapositives, préparation de la démonstration…] | [à compléter] |
-| Douaa Atata | Estimation ML, MLOps, qualité et CI, installation, documentation | [à compléter] |
+| Sara Bellaly | [à compléter : diapositives, préparation de la démonstration, relecture du compte rendu…] | [à compléter] |
+| Douaa Atata | Estimation ML, MLOps (DVC, MLflow), qualité et CI, installation, mini-RAG, classifieur, API v1, paquet, documentation | [à compléter] |
 
-**Écarts** : l'estimation ML ajoute un outil hors du périmètre initial (« modèles de prévision » exclus dans la
-fiche) : présentée comme extension, à faire valider par l'enseignant.
+**Écarts** : trois extensions hors du périmètre initial, présentées comme telles et à faire valider par
+l'enseignant : estimation ML (« modèles de prévision » exclus dans la fiche), mini-RAG (« pas de base vectorielle »),
+classifieur des questions. Intégration à `main` sans pull request relue : écart avec la pratique attendue (D4).
 **Blocages** : [à compléter]
 
 ---

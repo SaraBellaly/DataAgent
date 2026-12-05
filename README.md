@@ -63,6 +63,8 @@ Application : **http://127.0.0.1:8000** (créer un compte, puis poser une questi
 
 ## Architecture
 
+Schéma en image : [docs/architecture.svg](docs/architecture.svg).
+
 ```mermaid
 flowchart LR
     U[Navigateur<br>texte ou voix] -->|HTTPS local, cookie de session| F

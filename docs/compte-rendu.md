@@ -1,6 +1,6 @@
 # Compte rendu : agent d'analyse d'une base PostgreSQL du marché immobilier
 
-**Binôme** : Sara Bellaly, Douaa Atata. **Version** : 1.0.0 (tag `v1.0.0`), 04/12/2026.
+**Binôme** : Sara Bellaly, Douaa Atata. **Version** : 1.0.0 (tag `v1.0.0`), 05/12/2026.
 **Dépôt** : https://github.com/SaraBellaly/DataAgent. Fiche de cadrage : `Bellaly-Atata_Projet11.md`.
 
 ## 1. Problème, périmètre et architecture

@@ -11,7 +11,7 @@ title: DataAgent, agent d'analyse SQL du marché immobilier
 ## Un agent qui lit, explique et interroge une base PostgreSQL de 3,8 millions de ventes
 
 Sara Bellaly, Douaa Atata
-Développement et déploiement d'applications intelligentes, 04/12/2026, version 1.0.0
+Développement et déploiement d'applications intelligentes, 05/12/2026, version 1.0.0
 
 ---
 
@@ -28,7 +28,7 @@ Développement et déploiement d'applications intelligentes, 04/12/2026, version
 
 ## 2. Architecture
 
-![bg right:55% contain](architecture.png)
+![bg right:55% contain](architecture.svg)
 
 - Une image Docker : React compilé + FastAPI
 - Agent : boucle d'appel d'outils, Groq `gpt-oss-120b` (secours `gpt-oss-20b`)
@@ -36,7 +36,6 @@ Développement et déploiement d'applications intelligentes, 04/12/2026, version
 - Garde-fou `sqlglot` : un seul `SELECT`
 - Cycle ML hors ligne : DVC + MLflow → champion
 
-<!-- Exporter le schéma Mermaid du README en docs/architecture.png (mermaid.live) avant la soutenance. -->
 
 ---
 

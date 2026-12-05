@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 760" width="1280" height="760" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Architecture de DataAgent</title>
+  <defs>
+    <marker id="fleche" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <style>
+      .boite { fill: #ffffff; stroke: #334155; stroke-width: 1.5; rx: 8; }
+      .groupe { fill: #f1f5f9; stroke: #94a3b8; stroke-width: 1.2; stroke-dasharray: 6 4; rx: 12; }
+      .base { fill: #ecfdf5; stroke: #059669; stroke-width: 1.5; }
+      .externe { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.5; rx: 8; }
+      .garde { fill: #fef2f2; stroke: #dc2626; stroke-width: 1.5; rx: 8; }
+      .ml { fill: #faf5ff; stroke: #7c3aed; stroke-width: 1.5; rx: 8; }
+      .t { font-size: 15px; font-weight: 600; fill: #0f172a; text-anchor: middle; }
+      .s { font-size: 12.5px; fill: #334155; text-anchor: middle; }
+      .g { font-size: 13px; font-weight: 700; fill: #475569; }
+      .l { font-size: 12px; fill: #475569; }
+      .f { stroke: #475569; stroke-width: 1.6; fill: none; marker-end: url(#fleche); }
+      .fp { stroke: #7c3aed; stroke-width: 1.6; fill: none; marker-end: url(#fleche); stroke-dasharray: 5 4; }
+    </style>
+  </defs>
+
+  <rect width="1280" height="760" fill="#ffffff"/>
+  <text x="640" y="34" class="t" style="font-size:22px">DataAgent : architecture</text>
+
+  <!-- Utilisateur -->
+  <rect x="30" y="250" width="150" height="80" class="boite"/>
+  <text x="105" y="283" class="t">Navigateur</text>
+  <text x="105" y="303" class="s">question écrite</text>
+  <text x="105" y="319" class="s">ou dictée</text>
+
+  <!-- Conteneur applicatif -->
+  <rect x="220" y="60" width="610" height="440" class="groupe"/>
+  <text x="236" y="84" class="g">Conteneur backend (image Docker unique) : /api/v1</text>
+
+  <rect x="245" y="105" width="250" height="62" class="boite"/>
+  <text x="370" y="131" class="t">FastAPI + interface React</text>
+  <text x="370" y="151" class="s">sessions argon2id, cookie HttpOnly</text>
+
+  <rect x="545" y="105" width="260" height="62" class="garde"/>
+  <text x="675" y="131" class="t">Classifieur des questions</text>
+  <text x="675" y="151" class="s">« dangereuse » : refus avant le modèle</text>
+
+  <rect x="245" y="200" width="560" height="62" class="boite"/>
+  <text x="525" y="226" class="t">Orchestrateur de l'agent : boucle d'appel d'outils</text>
+  <text x="525" y="246" class="s">contexte = conversation en cours ; aucune ligne de résultat envoyée au modèle</text>
+
+  <rect x="245" y="295" width="170" height="78" class="garde"/>
+  <text x="330" y="322" class="t">Garde-fou SQL</text>
+  <text x="330" y="342" class="s">sqlglot : un seul</text>
+  <text x="330" y="358" class="s">SELECT, revérifié</text>
+
+  <rect x="430" y="295" width="180" height="78" class="boite"/>
+  <text x="520" y="322" class="t">Outils lecture seule</text>
+  <text x="520" y="342" class="s">schéma, communes,</text>
+  <text x="520" y="358" class="s">pg_stat_statements, EXPLAIN</text>
+
+  <rect x="625" y="295" width="180" height="78" class="ml"/>
+  <text x="715" y="322" class="t">estimer_bien</text>
+  <text x="715" y="342" class="s">prix + niveau au m²</text>
+  <text x="715" y="358" class="s">abstention &lt; 0,70</text>
+
+  <rect x="430" y="395" width="375" height="62" class="boite"/>
+  <text x="617" y="421" class="t">chercher_documentation (mini-RAG)</text>
+  <text x="617" y="441" class="s">279 morceaux, TF-IDF hybride, sources ajoutées par l'application</text>
+
+  <rect x="245" y="395" width="170" height="62" class="boite"/>
+  <text x="330" y="421" class="t">Validation humaine</text>
+  <text x="330" y="441" class="s">« Valider et exécuter »</text>
+
+  <!-- Modèle de langage -->
+  <rect x="900" y="185" width="340" height="92" class="externe"/>
+  <text x="1070" y="214" class="t">Groq (API compatible OpenAI)</text>
+  <text x="1070" y="236" class="s">gpt-oss-120b, secours gpt-oss-20b</text>
+  <text x="1070" y="254" class="s">Whisper : voix vers texte</text>
+
+  <!-- Bases -->
+  <path d="M900,355 a170,18 0 0,0 340,0 v62 a170,18 0 0,1 -340,0 z" class="base"/>
+  <ellipse cx="1070" cy="355" rx="170" ry="18" class="base"/>
+  <text x="1070" y="398" class="t">PostgreSQL : schéma immo</text>
+  <text x="1070" y="418" class="s">DVF 2025 (3,8 M lignes), INSEE, vue matérialisée</text>
+  <text x="1070" y="452" class="l" text-anchor="middle">rôle analyst_ro : lecture seule, 30 s max</text>
+
+  <path d="M900,505 a170,18 0 0,0 340,0 v52 a170,18 0 0,1 -340,0 z" class="base"/>
+  <ellipse cx="1070" cy="505" rx="170" ry="18" class="base"/>
+  <text x="1070" y="545" class="t">PostgreSQL : schéma app</text>
+  <text x="1070" y="565" class="s">comptes, sessions, historique (rôle app_agent)</text>
+
+  <!-- Cycle ML hors ligne -->
+  <rect x="30" y="560" width="800" height="175" class="groupe"/>
+  <text x="46" y="584" class="g">Cycle ML hors ligne : Git (code) · DVC (données, pipeline) · MLflow (essais, registre)</text>
+  <rect x="50" y="605" width="110" height="50" class="ml"/><text x="105" y="635" class="t">prepare</text>
+  <rect x="185" y="605" width="110" height="50" class="ml"/><text x="240" y="635" class="t">train</text>
+  <rect x="320" y="605" width="120" height="50" class="ml"/><text x="380" y="635" class="t">promote</text>
+  <rect x="465" y="605" width="120" height="50" class="ml"/><text x="525" y="635" class="t">abstention</text>
+  <rect x="610" y="605" width="200" height="50" class="ml"/><text x="710" y="635" class="t">train_questions</text>
+  <rect x="185" y="675" width="400" height="44" class="externe"/>
+  <text x="385" y="702" class="s">MLflow : runs + registre, alias champion (3 modèles)</text>
+  <path d="M160,630 H183" class="f"/><path d="M295,630 H318" class="f"/><path d="M440,630 H463" class="f"/>
+  <path d="M240,655 V673" class="fp"/><path d="M380,655 V673" class="fp"/><path d="M710,655 V697 H587" class="fp"/>
+
+  <!-- Flèches principales -->
+  <path d="M180,290 H243" class="f"/>
+  <text x="186" y="280" class="l">cookie de session</text>
+  <path d="M495,136 H543" class="f"/>
+  <path d="M675,167 V198" class="f"/>
+  <path d="M805,231 H898" class="f"/>
+  <text x="815" y="222" class="l">question, outils</text>
+  <path d="M330,262 V293" class="f"/><path d="M520,262 V293" class="f"/><path d="M715,262 V293" class="f"/>
+  <path d="M617,262 C 617,330 617,330 617,393" class="f"/>
+  <path d="M610,334 C 760,334 820,385 898,385" class="f"/>
+  <path d="M805,334 C 850,334 860,370 898,375" class="f"/>
+  <path d="M330,457 V475 H880 V420 H898" class="f"/>
+  <text x="560" y="492" class="l">SQL exécuté seulement après validation (analyst_ro)</text>
+  <path d="M370,167 C 370,180 860,520 898,525" class="f"/>
+  <path d="M900,450 C 700,520 120,520 105,603" class="fp"/>
+  <text x="150" y="548" class="l" style="fill:#7c3aed">ventes DVF → prepare</text>
+  <path d="M440,620 C 600,560 700,420 713,375" class="fp"/>
+  <text x="560" y="548" class="l" style="fill:#7c3aed">modèles du champion → agent</text>
+</svg>

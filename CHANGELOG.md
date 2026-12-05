@@ -3,7 +3,7 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon
 [SemVer](https://semver.org/lang/fr/). Chaque version publiée correspond à un tag Git (`git tag v1.0.0`).
 
-## [1.0.0] - 2026-12-04
+## [1.0.0] - 2026-12-05
 
 Version remise pour l'évaluation (L3 : version déployée, évaluée, soutenue).
 
