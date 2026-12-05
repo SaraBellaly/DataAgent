@@ -23,7 +23,7 @@ Version remise pour l'évaluation (L3 : version déployée, évaluée, soutenue)
 - Journalisation côté serveur des exécutions validées et des requêtes refusées.
 - **Mini-RAG sur la documentation** : outil `chercher_documentation` (découpage par sections avec
   chevauchement, TF-IDF hybride, similarité cosinus, sources ajoutées par l'application) ; recherche évaluée sur
-  20 questions : 90 % de réussite@3 (`evaluation/RESULTATS_RAG.md`).
+  20 questions : 85 % de réussite@3 (`evaluation/RESULTATS_RAG.md`).
 - **Contrat versionné `/api/v1`** : format d'erreur unique `{"erreur": {code, message, champs}}` et codes stables ;
   anciennes adresses `/api/...` conservées. Interface passée sur `/api/v1`.
 - **Tests du client web** (`node --test`, 13 tests) : réponses, codes d'erreur, session expirée, API injoignable.

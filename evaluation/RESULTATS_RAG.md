@@ -8,7 +8,7 @@ Jeu de référence : 20 questions sur le projet (`evaluation/rag_questions.py`),
 | mots_sans_vides | 900 | oui | 279 | 55% | 80% | 0.67 |
 | caracteres | 900 | oui | 279 | 50% | 80% | 0.64 |
 | hybride | 900 | oui | 279 | 60% | 85% | 0.73 |
-| hybride | 500 | oui | 437 | 50% | 80% | 0.65 |
+| hybride | 500 | oui | 438 | 50% | 80% | 0.65 |
 | hybride | 1500 | oui | 191 | 65% | 90% | 0.76 |
 | hybride | 900 | non | 279 | 30% | 55% | 0.45 |
 

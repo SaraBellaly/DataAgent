@@ -34,7 +34,7 @@ DOCUMENTS = [
 ]
 TAILLE_CIBLE = 900        # caractères par morceau (environ 200 à 250 tokens)
 TAILLE_MIN = 80           # un morceau plus court est rattaché au suivant
-K_DEFAUT = 3            # réussite@3 de 90 % sur le jeu de référence (evaluation/RESULTATS_RAG.md)
+K_DEFAUT = 3            # réussite@3 de 85 % sur le jeu de référence (evaluation/RESULTATS_RAG.md)
 SEUIL_SCORE = 0.08        # en dessous : passage jugé sans rapport avec la question
 EXTRAIT_MAX = 1000       # 3 passages tiennent dans la limite d'un résultat d'outil (3 500 caractères)
 

@@ -86,14 +86,14 @@ Promotion : R² ≥ 0,70, erreur ≤ 20 %, F1 ≥ 0,70, et pas moins bon que le 
 
 ## 6. Mini-RAG : questions sur le projet
 
-- 9 documents découpés par section, morceaux de ~900 caractères avec chevauchement (267 morceaux)
+- 9 documents découpés par section, morceaux de ~900 caractères avec chevauchement (279 morceaux)
 - TF-IDF hybride (mots + n-grammes de caractères) + titres indexés, similarité cosinus
 - Sources ajoutées **par l'application** : citation toujours exacte
 
 | 20 questions de référence | Réussite@3 |
 |---|---|
-| Mots seuls | 75 % |
-| **Hybride + titres (retenu)** | **90 %** |
+| Mots seuls | 70 % |
+| **Hybride + titres (retenu)** | **85 %** |
 | Sans les titres | 55 % |
 
 ---

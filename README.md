@@ -488,13 +488,13 @@ supprimer ? », « sous quelle licence sont les données ? »), l'agent appelle 
 
 1. **Découpage** : les 9 documents Markdown du projet sont coupés par section (titres), puis en morceaux
    d'environ 900 caractères par paragraphes, avec un chevauchement d'un paragraphe ; tableaux et blocs de code
-   trop longs sont recoupés ligne par ligne (267 morceaux). Chaque morceau garde son chemin de titres.
+   trop longs sont recoupés ligne par ligne (279 morceaux). Chaque morceau garde son chemin de titres.
 2. **Représentation** : vecteurs TF-IDF hybrides (mots sans mots vides + n-grammes de caractères), titres indexés.
 3. **Recherche** : similarité cosinus, 3 meilleurs passages envoyés au modèle ; **l'application ajoute
    elle-même les sources** à la réponse, ce qui garantit une citation exacte.
 
 Recherche mesurée sur 20 questions de référence ([evaluation/RESULTATS_RAG.md](evaluation/RESULTATS_RAG.md)) :
-**90 % de réussite@3**, contre 75 % avec des mots seuls et 55 % sans les titres. Pas de base vectorielle ni
+**85 % de réussite@3**, contre 70 % avec des mots seuls et 55 % sans les titres. Pas de base vectorielle ni
 d'embeddings neuronaux : corpus de 170 Ko, scikit-learn déjà présent, image Docker inchangée.
 
 ## Qualité, tests et intégration continue
@@ -507,7 +507,7 @@ d'embeddings neuronaux : corpus de 170 Ko, scikit-learn déjà présent, image D
 | Tests du client web | `cd frontend ; npm test` | 13 réussis (`node --test`, sans navigateur) |
 | Tests du cycle ML | `cd ml ; pytest` | 20 réussis (données synthétiques, registre MLflow temporaire) |
 | Évaluation de l'agent | `python evaluation/run_eval.py` | 14/15 questions justes (`gpt-oss-120b`) |
-| Recherche du mini-RAG | `python evaluation/rag_eval.py` | 90 % de réussite@3 sur 20 questions |
+| Recherche du mini-RAG | `python evaluation/rag_eval.py` | 85 % de réussite@3 sur 20 questions |
 
 L'API est versionnée (**`/api/v1`**, format d'erreur unique et codes stables : [backend/README.md](backend/README.md)).
 

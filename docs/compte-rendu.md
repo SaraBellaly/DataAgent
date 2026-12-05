@@ -51,7 +51,7 @@ est dans le README (section Architecture).
 | Vue matérialisée | Index seuls sur la vue | L'agrégat sur 3,8 M lignes reste lent même indexé : 5-55 s contre moins de 2 ms. |
 | HistGradientBoosting + variable « prix des ventes voisines » | Ridge (linéaire), régression logistique | Erreur médiane 17,1 % contre 22,5 % (Ridge) ; F1 macro 0,733 contre 0,711. |
 | Cycle MLOps : DVC (données, pipeline) + MLflow (essais, registre) | Script d'entraînement seul | Rejouable (`dvc repro`), traçable (un run par essai), promotion contrôlée par des seuils. |
-| Mini-RAG : TF-IDF hybride (mots + n-grammes de caractères), en mémoire | Embeddings neuronaux + pgvector | Corpus de 170 Ko ; aucune dépendance ni modèle à télécharger, image et base inchangées. Mesuré : 90 % de réussite@3 contre 75 % (mots seuls). Limite : pas de synonymes. |
+| Mini-RAG : TF-IDF hybride (mots + n-grammes de caractères), en mémoire | Embeddings neuronaux + pgvector | Corpus de 170 Ko ; aucune dépendance ni modèle à télécharger, image et base inchangées. Mesuré : 85 % de réussite@3 contre 70 % (mots seuls). Limite : pas de synonymes. |
 | L'agent lit les fichiers du champion exportés par `promote` | Charger `models:/…@champion` dans l'API | Pas de MLflow ni de serveur de suivi dans l'image Docker ; `ml/predict.py` charge, lui, par alias. |
 
 ## 3. Résultats mesurés
@@ -117,17 +117,19 @@ la commune coûte 1,5 point d'erreur médiane : c'est le prix de l'absence d'adr
 
 | Représentation (morceaux de 900 caractères) | Réussite@1 | Réussite@3 | MRR@5 |
 |---|---|---|---|
-| Mots | 45 % | 75 % | 0,58 |
-| Mots sans mots vides | 55 % | 85 % | 0,68 |
+| Mots | 40 % | 70 % | 0,54 |
+| Mots sans mots vides | 55 % | 80 % | 0,67 |
 | N-grammes de caractères | 50 % | 80 % | 0,64 |
-| **Hybride (retenu)** | 50 % | **90 %** | 0,69 |
-| Hybride sans les titres indexés | 30 % | 55 % | 0,44 |
+| **Hybride (retenu)** | 60 % | **85 %** | 0,73 |
+| Hybride sans les titres indexés | 30 % | 55 % | 0,45 |
 
-Indexer le chemin de titres de chaque morceau est le facteur le plus important (+35 points). **Erreur typique** :
+Mesure sur la documentation finale (279 morceaux). Indexer le chemin de titres de chaque morceau est le facteur le
+plus important (+30 points). La réussite@3 était de 90 % avant que ce compte rendu ne cite les questions du jeu : effet
+inattendu, une question du jeu (R03) retrouve désormais en premier la section du compte rendu qui la cite. **Erreur typique** :
 « Pourquoi l'agent ne peut-il pas supprimer des données ? » ne retrouve pas `docs/securite.md` : les mots
 « base » et « données » sont partout ; le modèle répond juste à partir d'autres passages, mais la source citée
-n'est pas la meilleure. Retirer le titre du document de l'index améliore le premier rang (60 %) mais dégrade
-la réussite@3 (85 %) : non retenu. **Biais** : configuration choisie sur ces mêmes 20 questions. Avec le vrai
+n'est pas la meilleure. Retirer le titre du document de l'index (essai sur le corpus précédent) améliorait le premier rang mais dégradait
+la réussite@3 : non retenu. **Biais** : configuration choisie sur ces mêmes 20 questions. Avec le vrai
 modèle (`gpt-oss-120b`), l'agent appelle l'outil et répond sans SQL sur les deux questions testées.
 
 ### 3.4 Progression entre L2 (MVP mesuré) et L3 (version livrée)
@@ -143,7 +145,7 @@ modèle (`gpt-oss-120b`), l'agent appelle l'outil et répond sans SQL sur les de
 | Reproductibilité ML | script unique | `dvc repro` + runs MLflow + promotion par seuils |
 | Contrat de l'API | routes `/api`, erreurs au format FastAPI | `/api/v1`, 13 codes d'erreur stables |
 | Niveau de prix (exactitude des décisions) | absent | 0,823 avec abstention (60 % décidés) |
-| Questions sur le projet | non gérées | mini-RAG, 90 % de réussite@3 |
+| Questions sur le projet | non gérées | mini-RAG, 85 % de réussite@3 |
 | Défaut corrigé | - | modèles introuvables dans l'image Docker (chemin `/ml/models`) |
 
 ## 4. Limites et regard critique
